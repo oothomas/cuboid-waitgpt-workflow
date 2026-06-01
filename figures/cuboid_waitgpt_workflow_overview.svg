@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2720" height="984" viewBox="0 0 2720 984">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#4b5563" /></marker>
+<style><![CDATA[text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;} .small{font-size:11px;fill:#374151;} .label{font-size:13px;font-weight:600;fill:#111827;} .title{font-size:26px;font-weight:700;fill:#111827;} .subtitle{font-size:13px;fill:#4b5563;} .stage{font-size:15px;font-weight:700;fill:#111827;}]]></style>
+</defs>
+<rect x="0" y="0" width="2720" height="984" fill="#fafafa"/>
+<text class="title" x="40" y="44">Cuboid Full Form Analysis: Inferred WaitGPT-Style Workflow</text>
+<text class="subtitle" x="40" y="70">Static SVG overview generated from project records. Solid edges = high confidence; dashed = medium/low confidence. Node color indicates artifact/operation family.</text>
+<rect x="40" y="95" width="18" height="14" rx="3" fill="#dbeafe" stroke="#9ca3af"/>
+<text class="small" x="64" y="107">data/artifact</text>
+<rect x="230" y="95" width="18" height="14" rx="3" fill="#dcfce7" stroke="#9ca3af"/>
+<text class="small" x="254" y="107">operation</text>
+<rect x="420" y="95" width="18" height="14" rx="3" fill="#fed7aa" stroke="#9ca3af"/>
+<text class="small" x="444" y="107">model/result</text>
+<rect x="610" y="95" width="18" height="14" rx="3" fill="#fef9c3" stroke="#9ca3af"/>
+<text class="small" x="634" y="107">checkpoint</text>
+<rect x="800" y="95" width="18" height="14" rx="3" fill="#f5f3ff" stroke="#9ca3af"/>
+<text class="small" x="824" y="107">publication/report</text>
+<rect x="990" y="95" width="18" height="14" rx="3" fill="#fee2e2" stroke="#9ca3af"/>
+<text class="small" x="1014" y="107">missing/unresolved</text>
+<rect x="28" y="120" width="284" height="444" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="40" y="144">Evidence Staging</text>
+<rect x="368" y="120" width="284" height="750" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="380" y="144">Landmark GM / Trait Construction</text>
+<rect x="708" y="120" width="284" height="750" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="720" y="144">Behavior Coding / ASR</text>
+<rect x="1048" y="120" width="284" height="444" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="1060" y="144">Comparative Model Fitting</text>
+<rect x="1388" y="120" width="284" height="342" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="1400" y="144">SURFACE Exploratory</text>
+<rect x="1728" y="120" width="284" height="546" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="1740" y="144">Sensitivity / Robustness</text>
+<rect x="2068" y="120" width="284" height="546" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="2080" y="144">Publication Outputs</text>
+<rect x="2408" y="120" width="284" height="240" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+<text class="stage" x="2420" y="144">Unresolved / Missing</text>
+<path d="M170.0,150.0 C170.0,150.0 170.0,252.0 170.0,252.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M170.0,252.0 C170.0,252.0 170.0,354.0 170.0,354.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M170.0,354.0 C170.0,354.0 170.0,456.0 170.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M300.0,188.0 C850.0,188.0 850.0,188.0 1400.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M300.0,188.0 C680.0,188.0 680.0,494.0 1060.0,494.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2550.0,150.0 C1530.0,150.0 1530.0,150.0 510.0,150.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,150.0 C510.0,150.0 510.0,252.0 510.0,252.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,150.0 C680.0,150.0 680.0,252.0 510.0,252.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,252.0 C510.0,252.0 510.0,456.0 510.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,354.0 C510.0,354.0 510.0,456.0 510.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,456.0 C510.0,456.0 510.0,558.0 510.0,558.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,456.0 C510.0,456.0 510.0,660.0 510.0,660.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,150.0 C680.0,150.0 680.0,660.0 510.0,660.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M510.0,660.0 C510.0,660.0 510.0,762.0 510.0,762.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,252.0 C850.0,252.0 850.0,354.0 850.0,354.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,252.0 C850.0,252.0 850.0,456.0 850.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,150.0 C850.0,150.0 850.0,456.0 850.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,456.0 C850.0,456.0 850.0,558.0 850.0,558.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,456.0 C850.0,456.0 850.0,660.0 850.0,660.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M850.0,762.0 C850.0,762.0 850.0,558.0 850.0,558.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M640.0,494.0 C850.0,494.0 850.0,188.0 1060.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,596.0 C1020.0,596.0 1020.0,188.0 1060.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M640.0,800.0 C850.0,800.0 850.0,290.0 1060.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,596.0 C1020.0,596.0 1020.0,290.0 1060.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1190.0,252.0 C1190.0,252.0 1190.0,354.0 1190.0,354.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1530.0,290.0 1530.0,188.0 1740.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,596.0 C1360.0,596.0 1360.0,188.0 1740.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1530.0,290.0 1530.0,290.0 1740.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,698.0 C1360.0,698.0 1360.0,290.0 1740.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1530.0,290.0 1530.0,392.0 1740.0,392.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1870.0,150.0 C1870.0,150.0 1870.0,354.0 1870.0,354.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1530.0,290.0 1530.0,494.0 1740.0,494.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1530.0,290.0 1530.0,596.0 1740.0,596.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1870.0,456.0 C1870.0,456.0 1870.0,558.0 1870.0,558.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M640.0,494.0 C1020.0,494.0 1020.0,290.0 1400.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M640.0,800.0 C1020.0,800.0 1020.0,290.0 1400.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,188.0 C1190.0,188.0 1190.0,290.0 1400.0,290.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1530.0,150.0 C1530.0,150.0 1530.0,252.0 1530.0,252.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1530.0,252.0 C1530.0,252.0 1530.0,354.0 1530.0,354.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,290.0 C1700.0,290.0 1700.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1320.0,392.0 C1700.0,392.0 1700.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2000.0,188.0 C2040.0,188.0 2040.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2000.0,290.0 C2040.0,290.0 2040.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2000.0,392.0 C2040.0,392.0 2040.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2000.0,596.0 C2040.0,596.0 2040.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M1660.0,392.0 C1870.0,392.0 1870.0,188.0 2080.0,188.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,290.0 C1530.0,290.0 1530.0,188.0 2080.0,188.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2210.0,150.0 C2210.0,150.0 2210.0,252.0 2210.0,252.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M980.0,596.0 C1530.0,596.0 1530.0,392.0 2080.0,392.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2210.0,252.0 C2210.0,252.0 2210.0,456.0 2210.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2210.0,354.0 C2210.0,354.0 2210.0,456.0 2210.0,456.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2210.0,252.0 C2210.0,252.0 2210.0,558.0 2210.0,558.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2210.0,456.0 C2210.0,456.0 2210.0,558.0 2210.0,558.0" fill="none" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)" opacity="0.62"/>
+<path d="M2550.0,252.0 C2380.0,252.0 2380.0,150.0 2210.0,150.0" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="8 5" marker-end="url(#arrow)" opacity="0.62"/>
+<rect x="40" y="150" width="260" height="76" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="50" y="166">L01 | HIGH</text>
+<text class="label" x="50" y="186">Legacy project archive</text>
+<rect x="40" y="252" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="50" y="268">I01 | HIGH</text>
+<text class="label" x="50" y="288">Legacy input inventory</text>
+<rect x="40" y="354" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="50" y="370">I02 | HIGH</text>
+<text class="label" x="50" y="390">Copied</text>
+<text class="label" x="50" y="405">staged approved inputs</text>
+<rect x="40" y="456" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="50" y="472">V01 | HIGH</text>
+<text class="label" x="50" y="492">Input provenance and sample</text>
+<text class="label" x="50" y="507">accounting</text>
+<rect x="2420" y="150" width="260" height="76" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1"/>
+<text class="small" x="2430" y="166">R01 | LOW</text>
+<text class="label" x="2430" y="186">Raw scans</text>
+<text class="label" x="2430" y="201">meshes and landmarking</text>
+<text class="label" x="2430" y="216">source</text>
+<rect x="380" y="150" width="260" height="76" rx="8" fill="#dbeafe" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="166">G01 | HIGH</text>
+<text class="label" x="390" y="186">424 landmark</text>
+<text class="label" x="390" y="201">specimen exports</text>
+<rect x="380" y="252" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="268">G02 | HIGH</text>
+<text class="label" x="390" y="288">Modern 424 GPA</text>
+<text class="label" x="390" y="303">PCA</text>
+<text class="label" x="390" y="318">pPCA</text>
+<rect x="380" y="354" width="260" height="76" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="370">G03 | HIGH</text>
+<text class="label" x="390" y="390">Legacy 423</text>
+<text class="label" x="390" y="405">76 ordination branch</text>
+<rect x="380" y="456" width="260" height="76" rx="8" fill="#dbeafe" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="472">G04 | HIGH</text>
+<text class="label" x="390" y="492">Ordination trait sets</text>
+<rect x="720" y="150" width="260" height="76" rx="8" fill="#dbeafe" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="166">T01 | HIGH</text>
+<text class="label" x="730" y="186">77-tip consensus phylogeny</text>
+<rect x="380" y="558" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="574">A00 | MEDIUM</text>
+<text class="label" x="390" y="594">Allometry and size-QC</text>
+<text class="label" x="390" y="609">screen</text>
+<rect x="380" y="660" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="676">G05 | HIGH</text>
+<text class="label" x="390" y="696">Phylogenetic size</text>
+<text class="label" x="390" y="711">residualization</text>
+<rect x="380" y="762" width="260" height="76" rx="8" fill="#dbeafe" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="390" y="778">G06 | HIGH</text>
+<text class="label" x="390" y="798">Residual shape model inputs</text>
+<rect x="720" y="252" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="268">B01 | HIGH</text>
+<text class="label" x="730" y="288">Behavior coding and</text>
+<text class="label" x="730" y="303">evidence tiers</text>
+<rect x="720" y="354" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="370">B02 | HIGH</text>
+<text class="label" x="730" y="390">Behavior state agreement</text>
+<text class="label" x="730" y="405">audit</text>
+<rect x="720" y="456" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="472">A01 | HIGH</text>
+<text class="label" x="730" y="492">BayesTraits root-</text>
+<text class="label" x="730" y="507">conditioned ASR</text>
+<rect x="720" y="558" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="574">A02 | HIGH</text>
+<text class="label" x="730" y="594">ASR-to-OUwie regime</text>
+<text class="label" x="730" y="609">branches</text>
+<rect x="720" y="660" width="260" height="76" rx="8" fill="#dcfce7" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="676">A03 | HIGH</text>
+<text class="label" x="730" y="696">Posterior-sampled ASR</text>
+<text class="label" x="730" y="711">regime trees</text>
+<rect x="720" y="762" width="260" height="76" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="730" y="778">A04 | HIGH</text>
+<text class="label" x="730" y="798">Deterministic legacy ASR</text>
+<text class="label" x="730" y="813">graft</text>
+<rect x="1060" y="150" width="260" height="76" rx="8" fill="#ffedd5" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1070" y="166">O01 | HIGH</text>
+<text class="label" x="1070" y="186">OUwie full-form PC grid</text>
+<rect x="1060" y="252" width="260" height="76" rx="8" fill="#fed7aa" stroke="#ea580c" stroke-width="2.5"/>
+<text class="small" x="1070" y="268">O02 | HIGH</text>
+<text class="label" x="1070" y="288">OUwie residual-shape grid</text>
+<rect x="1060" y="354" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1070" y="370">O03 | HIGH</text>
+<text class="label" x="1070" y="390">OUwie identifiability audit</text>
+<rect x="1060" y="456" width="260" height="76" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1070" y="472">O04 | MEDIUM</text>
+<text class="label" x="1070" y="492">Legacy saved OUwie results</text>
+<rect x="1400" y="150" width="260" height="76" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1410" y="166">S01 | HIGH</text>
+<text class="label" x="1410" y="186">Legacy SURFACE saved state</text>
+<rect x="1400" y="252" width="260" height="76" rx="8" fill="#ffedd5" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1410" y="268">S02 | HIGH</text>
+<text class="label" x="1410" y="288">SURFACE grid</text>
+<rect x="1400" y="354" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1410" y="370">S03 | HIGH</text>
+<text class="label" x="1410" y="390">SURFACE biological</text>
+<text class="label" x="1410" y="405">annotation</text>
+<rect x="1740" y="150" width="260" height="76" rx="8" fill="#ffedd5" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1750" y="166">D01 | HIGH</text>
+<text class="label" x="1750" y="186">Primary leverage</text>
+<text class="label" x="1750" y="201">sensitivity</text>
+<rect x="1740" y="252" width="260" height="76" rx="8" fill="#ffedd5" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1750" y="268">D02 | HIGH</text>
+<text class="label" x="1750" y="288">Primary ASR posterior</text>
+<text class="label" x="1750" y="303">sensitivity</text>
+<rect x="1740" y="354" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1750" y="370">D03 | HIGH</text>
+<text class="label" x="1750" y="390">Targeted model adequacy</text>
+<text class="label" x="1750" y="405">simulations</text>
+<rect x="1740" y="456" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1750" y="472">D04 | HIGH</text>
+<text class="label" x="1750" y="492">RRphylo rate diagnostics</text>
+<rect x="1740" y="558" width="260" height="76" rx="8" fill="#fef9c3" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="1750" y="574">D05 | HIGH</text>
+<text class="label" x="1750" y="594">Rate</text>
+<text class="label" x="1750" y="609">diffusion robustness</text>
+<rect x="2080" y="150" width="260" height="76" rx="8" fill="#f5f3ff" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2090" y="166">P01 | HIGH</text>
+<text class="label" x="2090" y="186">Primary result synthesis</text>
+<rect x="2080" y="252" width="260" height="76" rx="8" fill="#f5f3ff" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2090" y="268">P02 | HIGH</text>
+<text class="label" x="2090" y="288">Publication figure</text>
+<text class="label" x="2090" y="303">table build</text>
+<rect x="2080" y="354" width="260" height="76" rx="8" fill="#f5f3ff" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2090" y="370">P03 | HIGH</text>
+<text class="label" x="2090" y="390">ASR tree figure rendering</text>
+<rect x="2080" y="456" width="260" height="76" rx="8" fill="#f5f3ff" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2090" y="472">P04 | HIGH</text>
+<text class="label" x="2090" y="492">Quarto manuscript and</text>
+<text class="label" x="2090" y="507">supplement</text>
+<rect x="2080" y="558" width="260" height="76" rx="8" fill="#f5f3ff" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2090" y="574">P05 | HIGH</text>
+<text class="label" x="2090" y="594">Dashboard and visual QA</text>
+<text class="label" x="2090" y="609">system</text>
+<rect x="2420" y="252" width="260" height="76" rx="8" fill="#fee2e2" stroke="#9ca3af" stroke-width="1"/>
+<text class="small" x="2430" y="268">U01 | MEDIUM</text>
+<text class="label" x="2430" y="288">Dense correspondence</text>
+<text class="label" x="2430" y="303">learned morphospace branch</text>
+<text class="label" x="2430" y="318">not found</text>
+</svg>

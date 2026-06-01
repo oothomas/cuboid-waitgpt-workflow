@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuboid WaitGPT-Style Workflow Explorer</title>
+  <script crossorigin src="vendor/react.production.min.js"></script>
+  <script crossorigin src="vendor/react-dom.production.min.js"></script>
+  <script src="vendor/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --panel: #fffdf8;
+      --ink: #262421;
+      --muted: #69645c;
+      --line: #cfc8bd;
+      --artifact: #fff1b8;
+      --operation: #ffd7d2;
+      --result: #ffffff;
+      --checkpoint: #dff0ff;
+      --unresolved: #ffe1e5;
+      --accent: #ed8b3a;
+      --green: #6dbb75;
+      --blue: #5ba7c9;
+      --shadow: 0 10px 24px rgba(66, 55, 38, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      letter-spacing: 0;
+    }
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .topbar {
+      background: #fffaf0;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+    .titleBlock h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.15;
+    }
+    .titleBlock p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .topControls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .controlButton, .chipButton {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .controlButton:hover, .chipButton:hover {
+      border-color: var(--accent);
+    }
+    .controlButton.primary {
+      background: #2d2a26;
+      color: #ffffff;
+      border-color: #2d2a26;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 300px minmax(820px, 1fr) 500px;
+      gap: 12px;
+      min-height: 0;
+      padding: 12px;
+    }
+    .shell.detailCollapsed {
+      grid-template-columns: 300px minmax(820px, 1fr) 54px;
+    }
+    .rail, .detail, .diagramWrap {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .rail, .detail {
+      display: flex;
+      flex-direction: column;
+    }
+    .detail.collapsed {
+      background: #fff7e7;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+    .detail.collapsed .detailTitle {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      height: 100%;
+      width: 100%;
+      border-bottom: 0;
+      padding: 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .detail.collapsed .detailBody {
+      display: none;
+    }
+    .railBody, .detailBody {
+      padding: 12px;
+      overflow: auto;
+    }
+    .railTitle, .detailTitle {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff7e7;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .message {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .message.user {
+      background: #eef7ff;
+      border-color: #b8d7ea;
+    }
+    .message.agent {
+      background: #fff4e7;
+      border-color: #f0cda6;
+    }
+    .sectionLabel {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 14px 0 7px;
+    }
+    .field {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 9px;
+      font-size: 12px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px;
+      min-height: 34px;
+    }
+    .field textarea {
+      resize: vertical;
+      min-height: 72px;
+    }
+    .toggleRow, .stageChips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chipButton {
+      font-size: 11px;
+      padding: 5px 8px;
+      min-height: 28px;
+    }
+    .chipButton.active {
+      background: #2d2a26;
+      color: #ffffff;
+      border-color: #2d2a26;
+    }
+    .progressBox {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+      margin-top: 8px;
+    }
+    .progressBox input {
+      width: 100%;
+    }
+    .diagramWrap {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .diagramHeader {
+      border-bottom: 1px solid var(--line);
+      background: #fffaf0;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      justify-content: flex-end;
+    }
+    .legendItem {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 16px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid #bbb;
+    }
+    .canvasScroller {
+      overflow: auto;
+      background: #fdfcf8;
+    }
+    .canvas {
+      position: relative;
+      background:
+        linear-gradient(90deg, rgba(211, 204, 194, 0.28) 1px, transparent 1px) 0 0 / 40px 40px,
+        linear-gradient(rgba(211, 204, 194, 0.22) 1px, transparent 1px) 0 0 / 40px 40px,
+        #fffdf8;
+    }
+    .stageBand {
+      position: absolute;
+      top: 44px;
+      width: 292px;
+      border: 1px solid rgba(207, 200, 189, 0.85);
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 8px;
+    }
+    .stageTitle {
+      position: absolute;
+      top: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #4b463f;
+      width: 292px;
+      text-align: center;
+    }
+    .edgeLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .edgePath {
+      fill: none;
+      stroke: #82786c;
+      stroke-width: 2.2;
+      opacity: 0.76;
+      transition: stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease, filter 160ms ease;
+    }
+    .edgePath.medium, .edgePath.low {
+      stroke-dasharray: 7 6;
+    }
+    .edgePath.low {
+      stroke: #c65f5f;
+      opacity: 0.72;
+    }
+    .edgePath.muted {
+      opacity: 0.14;
+      stroke-width: 1.8;
+    }
+    .edgePath.incoming {
+      stroke: #1f86c7;
+      stroke-width: 4.4;
+      opacity: 1;
+      filter: drop-shadow(0 0 4px rgba(31, 134, 199, 0.78));
+    }
+    .edgePath.outgoing {
+      stroke: #d47218;
+      stroke-width: 4.4;
+      opacity: 1;
+      filter: drop-shadow(0 0 4px rgba(212, 114, 24, 0.78));
+    }
+    .edgePath.selected {
+      stroke: #6845d8;
+      stroke-width: 5;
+      opacity: 1;
+      filter: drop-shadow(0 0 5px rgba(104, 69, 216, 0.86));
+    }
+    .edgeLabel {
+      fill: #5d554b;
+      font-size: 10px;
+      font-weight: 700;
+      paint-order: stroke;
+      stroke: #fffdf8;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .edgeLabel.selected {
+      opacity: 1;
+    }
+    .edgeLabel.connected {
+      opacity: 0.95;
+    }
+    .edgeLabel.incoming {
+      fill: #126b9f;
+    }
+    .edgeLabel.outgoing {
+      fill: #9b4c0f;
+    }
+    .edgeHit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 16;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+    .glyph rect {
+      fill: #ffffff;
+      stroke: var(--green);
+      stroke-width: 1;
+    }
+    .glyph .cell {
+      fill: var(--green);
+      stroke: none;
+      opacity: 0.75;
+    }
+    .glyph.active rect {
+      stroke: #6845d8;
+      filter: drop-shadow(0 0 4px rgba(104, 69, 216, 0.42));
+    }
+    .glyph.active .cell {
+      fill: #6845d8;
+      opacity: 0.9;
+    }
+    .nodeBlock {
+      position: absolute;
+      width: 236px;
+      min-height: 110px;
+      border: 1.5px solid #a9a198;
+      border-radius: 8px;
+      padding: 9px;
+      text-align: left;
+      color: var(--ink);
+      box-shadow: 0 4px 14px rgba(45, 42, 38, 0.08);
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease, border 120ms ease;
+    }
+    .port {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #fffdf8;
+      border: 2px solid #8f877b;
+      top: calc(50% - 5px);
+      box-shadow: 0 0 0 2px rgba(255, 253, 248, 0.86);
+    }
+    .port.in { left: -6px; }
+    .port.out { right: -6px; }
+    .nodeBlock:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
+    .nodeBlock.selected {
+      border: 3px solid var(--accent);
+      box-shadow: 0 0 0 4px rgba(237, 139, 58, 0.18), var(--shadow);
+    }
+    .nodeBlock.inputNeighbor {
+      border-color: #1f86c7;
+      box-shadow: 0 0 0 3px rgba(31, 134, 199, 0.16);
+    }
+    .nodeBlock.outputNeighbor {
+      border-color: #d47218;
+      box-shadow: 0 0 0 3px rgba(212, 114, 24, 0.17);
+    }
+    .nodeBlock.bridgeNeighbor {
+      border-color: #6a61bf;
+      box-shadow: 0 0 0 3px rgba(106, 97, 191, 0.18);
+    }
+    .nodeBlock.dim {
+      opacity: 0.24;
+    }
+    .nodeBlock.hidden {
+      display: none;
+    }
+    .nodeBlock.table {
+      background: var(--artifact);
+    }
+    .nodeBlock.operation {
+      background: var(--operation);
+    }
+    .nodeBlock.result {
+      background: var(--result);
+    }
+    .nodeBlock.checkpoint {
+      background: var(--checkpoint);
+    }
+    .nodeBlock.unresolved {
+      background: var(--unresolved);
+      border-color: #df7b83;
+    }
+    .nodeMeta {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+      font-size: 10px;
+      color: #635e57;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .nodeTitle {
+      font-size: 13px;
+      line-height: 1.16;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .nodeParam {
+      font-size: 10.5px;
+      line-height: 1.28;
+      color: #4f4942;
+    }
+    .nodeParam b {
+      color: #25221f;
+    }
+    .miniMatrix {
+      display: grid;
+      grid-template-columns: repeat(5, 6px);
+      gap: 2px;
+      margin-top: 6px;
+    }
+    .miniMatrix span {
+      width: 6px;
+      height: 5px;
+      background: rgba(109, 187, 117, 0.72);
+      border-radius: 1px;
+    }
+    .thumb {
+      display: flex;
+      gap: 3px;
+      align-items: end;
+      height: 18px;
+      margin-top: 6px;
+    }
+    .thumb span {
+      display: block;
+      width: 8px;
+      background: #8ab7d8;
+      border-radius: 2px 2px 0 0;
+    }
+    .dimChips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 7px;
+    }
+    .dimChip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 18px;
+      max-width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(151, 143, 131, 0.45);
+      color: #4e473d;
+      padding: 2px 6px;
+      font-size: 9.5px;
+      font-weight: 750;
+      line-height: 1.15;
+    }
+    .confidence {
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #f0f0ed;
+      color: #35312d;
+    }
+    .confidence.high { background: #dff3e3; color: #236238; }
+    .confidence.medium { background: #fff1c8; color: #7a5315; }
+    .confidence.low { background: #ffe0e0; color: #8a2525; }
+    .detail h2 {
+      font-size: 16px;
+      margin: 0 0 6px;
+    }
+    .detail h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      margin: 16px 0 7px;
+      color: var(--muted);
+    }
+    .detail p {
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 7px 0;
+    }
+    .keyValue {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 7px;
+      padding: 7px 0;
+      border-bottom: 1px solid #ebe4da;
+      font-size: 12px;
+    }
+    .keyValue strong {
+      color: #5d574e;
+    }
+    .pillList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+    }
+    .dataPanel {
+      border: 1px solid #cde0c8;
+      background: #f7fff2;
+      border-radius: 8px;
+      padding: 9px;
+      margin-top: 8px;
+    }
+    .dimensionList {
+      display: grid;
+      gap: 8px;
+    }
+    .dimensionCard {
+      border: 1px solid #d9d1c5;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 9px;
+    }
+    .dimensionCardTitle {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .dimensionFacts {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin: 6px 0;
+    }
+    .codePanel {
+      border: 1px solid #d5cec2;
+      border-radius: 8px;
+      background: #272822;
+      color: #f8f8f2;
+      padding: 10px;
+      overflow: auto;
+      max-height: 210px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .snippetCard {
+      border: 1px solid #d5cec2;
+      border-radius: 8px;
+      background: #ffffff;
+      margin: 8px 0;
+      overflow: hidden;
+    }
+    .snippetHeader {
+      background: #f5efe4;
+      border-bottom: 1px solid #d5cec2;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      color: #4c453b;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .snippetCard pre {
+      margin: 0;
+      padding: 10px;
+      max-height: 260px;
+      overflow: auto;
+      background: #24251f;
+      color: #f7f0dc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre;
+    }
+    .contextBox {
+      border: 1px solid #f0c36d;
+      background: #fff9e8;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .note {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    @media (max-width: 1200px) {
+      .shell {
+        grid-template-columns: 260px minmax(720px, 1fr);
+      }
+      .shell.detailCollapsed {
+        grid-template-columns: 260px minmax(720px, 1fr) 54px;
+      }
+      .detail {
+        grid-column: 1 / -1;
+        min-height: 360px;
+      }
+      .shell.detailCollapsed .detail {
+        grid-column: auto;
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.WAITGPT_CUBOID_DATA = {"nodes": [{"node_id": "L01", "label": "Legacy project archive", "inferred_kind": "legacy_evidence_archive", "stage": "legacy_staging", "file_or_artifact_path": "../PROJECT_1/", "description": "Read-only legacy scripts, exported CSV/tree files, saved R objects, and manuscript evidence used to reconstruct the inherited workflow.", "evidence": "CUBOID_CH2_REDEVELOPMENT/AGENTS.md; outputs/reports/input_file_inventory_report.md; outputs/reports/surface_legacy_provenance_report.md", "confidence": "high", "notes": "Governance requires treating PROJECT_1 as read-only evidence."}, {"node_id": "I01", "label": "Legacy input inventory", "inferred_kind": "inventory_operation", "stage": "legacy_staging", "file_or_artifact_path": "scripts/01_inventory_legacy_inputs.R; outputs/tables/input_file_manifest.csv", "description": "Enumerated candidate legacy text, CSV, and tree inputs for redevelopment staging.", "evidence": "outputs/reports/input_file_inventory_report.md", "confidence": "high", "notes": "Report states 110 candidate files and 98 recommended copies."}, {"node_id": "I02", "label": "Copied/staged approved inputs", "inferred_kind": "data_staging_operation", "stage": "legacy_staging", "file_or_artifact_path": "scripts/03_copy_or_link_exported_primary_data.R; data/", "description": "Copied small approved legacy evidence into redevelopment data folders while preserving provenance.", "evidence": "outputs/reports/copied_input_report.md; data/README.md", "confidence": "high", "notes": "No links and no raw scans were staged."}, {"node_id": "V01", "label": "Input provenance and sample accounting", "inferred_kind": "verification_checkpoint", "stage": "legacy_staging", "file_or_artifact_path": "scripts/04_validate_specimen_metadata.R; outputs/reports/input_provenance_validation_report.md", "description": "Validated 423/76 legacy and 424/77 Neanderthal-inclusive branches and checked saved objects against staged files.", "evidence": "outputs/reports/input_provenance_validation_report.md", "confidence": "high", "notes": "Direct report evidence for 424 specimens, 77 taxa, and Neanderthal inclusion."}, {"node_id": "R01", "label": "Raw scans/meshes and landmarking source", "inferred_kind": "missing_or_external_source", "stage": "unresolved", "file_or_artifact_path": "not staged in CUBOID_CH2_REDEVELOPMENT", "description": "Laser surface scans and original landmarking environment are scientifically upstream but not present as active redevelopment inputs.", "evidence": "data/README.md; outputs/reports/input_file_inventory_report.md; manuscript methods records", "confidence": "low", "notes": "Checkpoint versus IDAV wording and exact software details remain author-confirmation items."}, {"node_id": "G01", "label": "424 landmark/specimen exports", "inferred_kind": "exported_primary_landmark_data", "stage": "morphometrics", "file_or_artifact_path": "data/analysis_ready/424_final_morphologika_species-labels.txt; data/analysis_ready/424_final_data.csv", "description": "Modern 424-specimen articular-facet landmark/metadata inputs used for GPA and ordination redevelopment.", "evidence": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "confidence": "high", "notes": "Report describes 126 proximal/distal cuboid articular-facet landmarks/semilandmarks."}, {"node_id": "G02", "label": "Modern 424 GPA/PCA/pPCA", "inferred_kind": "geometric_morphometric_rebuild", "stage": "morphometrics", "file_or_artifact_path": "scripts/07c_modern_424_gpa_pca_ppca.R; data/processed/modern_424_gpagen_result.rds", "description": "Rebuilt generalized Procrustes analysis, ordinary PCA, and phylogenetic PCA trait sets for the 77-taxon branch.", "evidence": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "confidence": "high", "notes": "Report gives validation correlations against legacy PC scores."}, {"node_id": "G03", "label": "Legacy 423/76 ordination branch", "inferred_kind": "legacy_ordination_branch", "stage": "morphometrics", "file_or_artifact_path": "scripts/07a_inventory_shape_ordination_inputs.R; data/exported_primary/", "description": "Legacy GPA/PCA/bgPCA evidence branch for reconstruction and comparison rather than the current primary branch.", "evidence": "outputs/reports/ordination_shape_input_inventory.md; outputs/reports/pca_ppca_rebuild_report.md", "confidence": "high", "notes": "Includes bgPCA/form_model_data423 as a separate legacy/visualization branch."}, {"node_id": "G04", "label": "Ordination trait sets", "inferred_kind": "analysis_ready_trait_tables", "stage": "morphometrics", "file_or_artifact_path": "data/analysis_ready/ordination_trait_sets/", "description": "Taxon mean shape, ordinary PCA, pPCA, and Procrustes-coordinate trait tables used by downstream comparative models.", "evidence": "outputs/reports/pca_ppca_rebuild_report.md; outputs/reports/modern_424_gpa_pca_ppca_report.md", "confidence": "high", "notes": "Contains legacy-exported, modern ordinary PCA, modern pPCA, and coordinate-derived branches."}, {"node_id": "T01", "label": "77-tip consensus phylogeny", "inferred_kind": "phylogenetic_tree_artifact", "stage": "asr_behavior", "file_or_artifact_path": "data/analysis_ready/branch_77_neanderthal/tree_77_consensus.nex", "description": "Current 77-terminal consensus tree including Homo_sapiens_neanderthalensis.", "evidence": "config/model_branches.yml; outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": "Used for pPCA, residualization, ASR branch preparation, OUwie, and SURFACE inputs."}, {"node_id": "A00", "label": "Allometry and size-QC screen", "inferred_kind": "size_shape_diagnostic", "stage": "morphometrics", "file_or_artifact_path": "scripts/13a_run_allometry_size_shape_models.R; outputs/reports/allometry_size_shape_dashboard.html; outputs/tables/allometry_*; outputs/figures/allometry_*", "description": "Tested size-shape association, screened size outliers, and provided diagnostics motivating residual shape analyses.", "evidence": "reports/15_primary_result_interpretation_and_manuscript_decisions.md; outputs/reports/allometry_size_shape_dashboard.html; outputs/reports/dashboard_shape_allometry.html", "confidence": "medium", "notes": "Used as a verification and interpretation checkpoint; exact all output filenames vary across reports."}, {"node_id": "G05", "label": "Phylogenetic size residualization", "inferred_kind": "trait_transformation_operation", "stage": "morphometrics", "file_or_artifact_path": "scripts/13b_prepare_phylogenetic_size_corrected_trait_sets.R", "description": "Regressed taxon mean Procrustes coordinates on mean_log_csize under Brownian phylogenetic GLS, then rebuilt residual PCA/pPCA axes.", "evidence": "outputs/reports/phylo_size_corrected_model_input_preparation.md; reports/15_primary_result_interpretation_and_manuscript_decisions.md", "confidence": "high", "notes": "Primary branch uses residual pPCA axes 1-4."}, {"node_id": "G06", "label": "Residual shape model inputs", "inferred_kind": "analysis_ready_model_inputs", "stage": "morphometrics", "file_or_artifact_path": "scripts/13c_prepare_size_corrected_model_inputs.R; data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/", "description": "OUwie and SURFACE-ready residual PCA/pPCA PC1-PC4 trait files and manifests.", "evidence": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": "Size is not modeled as a response in this shape-only branch."}, {"node_id": "B01", "label": "Behavior coding and evidence tiers", "inferred_kind": "behavior_coding_operation", "stage": "asr_behavior", "file_or_artifact_path": "scripts/09v_build_behavior_coding_matrix.py; data/behavior_coding/", "description": "Built tip-state coding matrix and publication evidence tiers for locomotor/environment states.", "evidence": "outputs/reports/asr_tip_state_coding_matrix_audit.md; outputs/reports/asr_tip_state_publication_evidence_framework.md", "confidence": "high", "notes": "Evidence tiers distinguish direct quantitative, genus-level, clade-level, and extinct-Homo support."}, {"node_id": "B02", "label": "Behavior state agreement audit", "inferred_kind": "verification_checkpoint", "stage": "asr_behavior", "file_or_artifact_path": "scripts/09x_audit_behavior_state_agreement.py; outputs/reports/asr_behavior_state_agreement_audit.md", "description": "Audited behavior-state agreement and flagged taxa with mixed or possible-conflict evidence.", "evidence": "outputs/reports/asr_behavior_state_agreement_audit.md", "confidence": "high", "notes": "Ateles_paniscus and Pygathrix_nemaeus flagged as possible conflicts in the report."}, {"node_id": "A01", "label": "BayesTraits root-conditioned ASR", "inferred_kind": "ancestral_state_reconstruction", "stage": "asr_behavior", "file_or_artifact_path": "scripts/09u_run_bayestraits_77_locomotor_root_conditioned_20M.py; outputs/tables/bayestraits_77_root_conditioned_*", "description": "Root-conditioned BayesTraits V4 ASR for environment and locomotor hypotheses on the 77-tip branch.", "evidence": "outputs/reports/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_diagnostics.md", "confidence": "high", "notes": "Five chains, 20M iterations, 2M burn-in, sample 2000 for the reported locomotor run."}, {"node_id": "A02", "label": "ASR-to-OUwie regime branches", "inferred_kind": "regime_tree_construction", "stage": "asr_behavior", "file_or_artifact_path": "scripts/09s_construct_asr_v4_conditioned_regime_branches.py; data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_current_5Menv_20Mloc_regime_branches/", "description": "Converted ASR posterior decisions into OUwie-ready regime trees and trait files for environment, collapsed locomotor, and split locomotor hypotheses.", "evidence": "outputs/reports/asr_v4_conditioned_to_ouwie_regime_branches.md", "confidence": "high", "notes": "Includes max-posterior and threshold/inherit decision branches."}, {"node_id": "A03", "label": "Posterior-sampled ASR regime trees", "inferred_kind": "sensitivity_input_generation", "stage": "asr_behavior", "file_or_artifact_path": "scripts/09w_generate_asr_posterior_sampled_regime_trees.py; data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_posterior_sampled_regime_branches/", "description": "Generated 100 approximate posterior-sampled collapsed-locomotor regime tree sets for sensitivity testing.", "evidence": "outputs/reports/asr_v4_conditioned_posterior_sampled_regime_trees.md", "confidence": "high", "notes": "Approximate marginal-node sampling; not full joint stochastic mapping."}, {"node_id": "A04", "label": "Deterministic legacy ASR graft", "inferred_kind": "legacy_regime_tree_derivation", "stage": "asr_behavior", "file_or_artifact_path": "scripts/08d_graft_neanderthal_asr_trees.R; data/analysis_ready/model_branches/asr_77_harmonized/", "description": "Inserted Neanderthal into legacy 76-tip node-labelled regime trees as a harmonization/provenance branch.", "evidence": "outputs/reports/asr77_neanderthal_graft_report.md", "confidence": "high", "notes": "Report says no ASR rerun; used as provenance/sensitivity context."}, {"node_id": "O01", "label": "OUwie full-form PC grid", "inferred_kind": "comparative_model_grid", "stage": "model_fitting", "file_or_artifact_path": "outputs/models/ouwie_joint_grid_pc1_pc4/; outputs/tables/ouwie_joint_grid_*", "description": "Matched BM1/BMS/OU1/OUM grid across legacy-exported, ordinary PCA, and pPCA trait branches and regime hypotheses.", "evidence": "outputs/reports/ouwie_joint_grid_summary_report.md", "confidence": "high", "notes": "Full-form branch includes log_csize with PC1-PC4."}, {"node_id": "O02", "label": "OUwie residual-shape grid", "inferred_kind": "comparative_model_grid_primary", "stage": "model_fitting", "file_or_artifact_path": "scripts/13d_build_ouwie_size_corrected_shape_grid.R; outputs/models/ouwie_size_corrected_shape_grid/; outputs/tables/ouwie_size_corrected_shape_grid_*", "description": "Primary matched model comparison for residual shape PC1-PC4; residual pPCA locomotor OUM is favored over BMS in the primary branch.", "evidence": "outputs/reports/ouwie_size_corrected_shape_grid_summary_report.md; reports/15_primary_result_interpretation_and_manuscript_decisions.md", "confidence": "high", "notes": "Primary branch is residual pPCA, locomotor_collapsed6, max_posterior."}, {"node_id": "O03", "label": "OUwie identifiability audit", "inferred_kind": "model_parameter_diagnostic", "stage": "model_fitting", "file_or_artifact_path": "scripts/14b_build_ouwie_identifiability_dashboard.R; outputs/reports/ouwie_identifiability_audit.md", "description": "Audited saved OUwie model fits, parameter estimates, model selection, and identifiability diagnostics without rerunning the grid.", "evidence": "outputs/reports/ouwie_identifiability_audit.md", "confidence": "high", "notes": "Saved RDS fits are treated as authoritative inputs for this audit."}, {"node_id": "O04", "label": "Legacy saved OUwie results", "inferred_kind": "legacy_model_result_archive", "stage": "model_fitting", "file_or_artifact_path": "outputs/reports/saved_ouwie_results_report.md; PROJECT_1/", "description": "Legacy saved OUwie model evidence used for comparison and historical reconstruction, not the current primary branch.", "evidence": "outputs/reports/saved_ouwie_results_report.md; outputs/reports/saved_ouwie_table2_2_candidate_search_report.md", "confidence": "medium", "notes": "Exact historical software/package versions remain unresolved."}, {"node_id": "S01", "label": "Legacy SURFACE saved state", "inferred_kind": "legacy_surface_archive", "stage": "surface", "file_or_artifact_path": "../PROJECT_1/**/surface.save.Rdata; outputs/reports/surface_legacy_provenance_report.md", "description": "Saved legacy SURFACE workspace with 77-tip model data and threshold objects.", "evidence": "outputs/reports/surface_legacy_provenance_report.md", "confidence": "high", "notes": "Used as provenance/comparison; exact legacy SURFACE/ouch versions unresolved."}, {"node_id": "S02", "label": "SURFACE grid", "inferred_kind": "exploratory_adaptive_shift_grid", "stage": "surface", "file_or_artifact_path": "scripts/11d_run_surface_grid_job.R; scripts/11e_run_surface_grid_controller.py; outputs/models/surface_grid/", "description": "Exploratory SURFACE fits across six trait sets, including residual PCA and residual pPCA branches.", "evidence": "outputs/reports/surface_grid_summary.md", "confidence": "high", "notes": "Current manuscript governance treats SURFACE as exploratory context."}, {"node_id": "S03", "label": "SURFACE biological annotation", "inferred_kind": "exploratory_result_annotation", "stage": "surface", "file_or_artifact_path": "reports/17_surface_shift_manuscript_decision.md; outputs/tables/biological_surface_*", "description": "Annotated SURFACE shifts/regimes against locomotor and environment hypotheses for cautious manuscript context.", "evidence": "reports/17_surface_shift_manuscript_decision.md; outputs/reports/biological_interpretation_synthesis.md", "confidence": "high", "notes": "Agreement with locomotor regime labels is modest; not confirmatory evidence."}, {"node_id": "D01", "label": "Primary leverage sensitivity", "inferred_kind": "sensitivity_model_grid", "stage": "diagnostics", "file_or_artifact_path": "outputs/tables/primary_branch_leverage_sensitivity_*; outputs/reports/primary_branch_leverage_sensitivity_dashboard.html", "description": "Taxon-removal and bipedal-pooling sensitivity branches for the primary residual pPCA locomotor comparison.", "evidence": "outputs/reports/primary_branch_leverage_sensitivity_input_preparation.md; outputs/reports/primary_branch_leverage_sensitivity_dashboard.html", "confidence": "high", "notes": "Primary OUM support is not eliminated by tested removals or pooling."}, {"node_id": "D02", "label": "Primary ASR posterior sensitivity", "inferred_kind": "posterior_sensitivity_model_grid", "stage": "diagnostics", "file_or_artifact_path": "scripts/23b_summarize_primary_branch_asr_posterior_sensitivity.R; outputs/reports/primary_branch_asr_posterior_sensitivity_dashboard.html", "description": "Compared OUM versus BMS across 100 posterior-sampled collapsed-locomotor ASR regime trees.", "evidence": "outputs/reports/primary_branch_asr_posterior_sensitivity_input_preparation.md; outputs/reports/primary_branch_asr_posterior_sensitivity_dashboard.html", "confidence": "high", "notes": "OUM wins 100/100 in the bounded sensitivity dashboard."}, {"node_id": "D03", "label": "Targeted model adequacy simulations", "inferred_kind": "simulation_based_model_check", "stage": "diagnostics", "file_or_artifact_path": "scripts/21d_run_primary_branch_targeted_model_adequacy.R; outputs/reports/primary_branch_targeted_model_adequacy_dashboard.html", "description": "Simulation-only adequacy check for baseline and pooled-regime OUM models.", "evidence": "outputs/reports/primary_branch_targeted_model_adequacy_dashboard.html", "confidence": "high", "notes": "No refitting; core adequacy metrics pass while Homo-pair metrics remain cautionary."}, {"node_id": "D04", "label": "RRphylo rate diagnostics", "inferred_kind": "rate_heterogeneity_diagnostic", "stage": "diagnostics", "file_or_artifact_path": "outputs/reports/rrphylo_rate_robustness_dashboard.html", "description": "Exploratory branch-rate diagnostics highlighting Homo and Neanderthal high-rate leverage.", "evidence": "outputs/reports/rrphylo_rate_robustness_dashboard.html", "confidence": "high", "notes": "Exploratory because branch rates are not independent."}, {"node_id": "D05", "label": "Rate/diffusion robustness", "inferred_kind": "comparative_robustness_diagnostic", "stage": "diagnostics", "file_or_artifact_path": "outputs/reports/rate_diffusion_robustness_dashboard.html", "description": "Compared OUwie results with bounded diffusion and phylolm-style diagnostics.", "evidence": "outputs/reports/rate_diffusion_robustness_dashboard.html", "confidence": "high", "notes": "Dashboard explicitly says this does not replace OUwie matched comparisons."}, {"node_id": "P01", "label": "Primary result synthesis", "inferred_kind": "manuscript_decision_synthesis", "stage": "publication", "file_or_artifact_path": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "description": "Integrated primary OUwie support, sensitivities, rate caution, model adequacy, and SURFACE context into manuscript-safe claims.", "evidence": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "confidence": "high", "notes": "Author approval is still required for final manuscript claim changes."}, {"node_id": "P02", "label": "Publication figure/table build", "inferred_kind": "publication_artifact_rendering", "stage": "publication", "file_or_artifact_path": "scripts/26_build_manuscript_figures_tables_text.R; manuscript/figures/; manuscript/tables/", "description": "Rendered publication-facing figures, tables, and text snippets from curated outputs.", "evidence": "reports/19_publication_figure_table_visual_qa.md; manuscript/figures/; manuscript/tables/", "confidence": "high", "notes": "Multiple figure-number variants indicate iterative manuscript assembly."}, {"node_id": "P03", "label": "ASR tree figure rendering", "inferred_kind": "publication_figure_rendering", "stage": "publication", "file_or_artifact_path": "scripts/09u_render_maintext_asr_tree_figures.py; reports/23_main_text_tree_figure_redesign.md", "description": "Rendered dense 77-tip environment and locomotor tree figures for main text or supplement use.", "evidence": "reports/23_main_text_tree_figure_redesign.md; manuscript/figures/", "confidence": "high", "notes": "Report notes tree density and readability constraints."}, {"node_id": "P04", "label": "Quarto manuscript and supplement", "inferred_kind": "manuscript_rendering", "stage": "publication", "file_or_artifact_path": "scripts/18_render_manuscript.R; manuscript/main_text/chapter2_manuscript.qmd; manuscript/supplement/", "description": "Rendered manuscript and supplement artifacts from Quarto sources and publication figure/table outputs.", "evidence": "manuscript/main_text/chapter2_manuscript.qmd; manuscript/supplement/; scripts/18_render_manuscript.R", "confidence": "high", "notes": "AJBA is current target, with author approval required for substantive final incorporation."}, {"node_id": "P05", "label": "Dashboard and visual QA system", "inferred_kind": "reporting_and_quality_dashboard", "stage": "publication", "file_or_artifact_path": "scripts/27_update_dashboard_system.py; outputs/reports/dashboard_index.html; reports/19_publication_figure_table_visual_qa.md", "description": "Aggregated workstream dashboards and publication figure/table QA outputs.", "evidence": "outputs/reports/dashboard_index.html; reports/19_publication_figure_table_visual_qa.md; outputs/reports/20_dashboard_system_audit.md", "confidence": "high", "notes": "Dashboard source map is helpful but not a complete DAG registry."}, {"node_id": "U01", "label": "Dense correspondence / learned morphospace branch not found", "inferred_kind": "unresolved_absent_branch", "stage": "unresolved", "file_or_artifact_path": "not found in active redevelopment audit", "description": "No active scripts, mesh artifacts, checkpoints, or outputs were found for dense correspondence, functional maps, common-basis learning, or learned morphospace in CUBOID_CH2_REDEVELOPMENT.", "evidence": "recursive file-type inventory; keyword search for dense correspondence, functional maps, mesh formats, checkpoints", "confidence": "medium", "notes": "This is an absence finding for the audited active project tree, not proof that such work never existed elsewhere."}], "edges": [{"source_id": "L01", "source_label": "Legacy project archive", "source_kind_inferred": "legacy_evidence_archive", "target_id": "I01", "target_label": "Legacy input inventory", "target_kind_inferred": "inventory_operation", "relationship_label": "inventoried", "evidence_file": "outputs/reports/input_file_inventory_report.md", "evidence_snippet_or_reason": "110 candidate files; 98 recommended copies", "confidence": "high", "notes": "Legacy evidence was enumerated before redevelopment staging."}, {"source_id": "I01", "source_label": "Legacy input inventory", "source_kind_inferred": "inventory_operation", "target_id": "I02", "target_label": "Copied/staged approved inputs", "target_kind_inferred": "data_staging_operation", "relationship_label": "selected files copied/staged", "evidence_file": "outputs/reports/copied_input_report.md", "evidence_snippet_or_reason": "98 files copied/verified; no raw scans", "confidence": "high", "notes": "Small approved text/CSV/tree files became redevelopment inputs."}, {"source_id": "I02", "source_label": "Copied/staged approved inputs", "source_kind_inferred": "data_staging_operation", "target_id": "V01", "target_label": "Input provenance and sample accounting", "target_kind_inferred": "verification_checkpoint", "relationship_label": "validated against saved objects", "evidence_file": "outputs/reports/input_provenance_validation_report.md", "evidence_snippet_or_reason": "424 specimen branch and 77 taxa checked; Neanderthal present", "confidence": "high", "notes": "Input provenance validation is a sample-accounting checkpoint."}, {"source_id": "L01", "source_label": "Legacy project archive", "source_kind_inferred": "legacy_evidence_archive", "target_id": "S01", "target_label": "Legacy SURFACE saved state", "target_kind_inferred": "legacy_surface_archive", "relationship_label": "contains saved SURFACE workspace", "evidence_file": "outputs/reports/surface_legacy_provenance_report.md", "evidence_snippet_or_reason": "surface.save.Rdata inspected; modelData77 and phy77 present", "confidence": "high", "notes": "Legacy SURFACE is provenance context."}, {"source_id": "L01", "source_label": "Legacy project archive", "source_kind_inferred": "legacy_evidence_archive", "target_id": "O04", "target_label": "Legacy saved OUwie results", "target_kind_inferred": "legacy_model_result_archive", "relationship_label": "contains saved OUwie evidence", "evidence_file": "outputs/reports/saved_ouwie_results_report.md", "evidence_snippet_or_reason": "Legacy saved OUwie reports extracted for comparison", "confidence": "medium", "notes": "Historical model evidence is not the current primary branch."}, {"source_id": "R01", "source_label": "Raw scans/meshes and landmarking source", "source_kind_inferred": "missing_or_external_source", "target_id": "G01", "target_label": "424 landmark/specimen exports", "target_kind_inferred": "exported_primary_landmark_data", "relationship_label": "reported upstream source for landmarks", "evidence_file": "data/README.md; manuscript methods records", "evidence_snippet_or_reason": "Raw scans/landmarking are scientifically upstream but not staged", "confidence": "low", "notes": "Original acquisition/landmarking details remain unresolved."}, {"source_id": "G01", "source_label": "424 landmark/specimen exports", "source_kind_inferred": "exported_primary_landmark_data", "target_id": "G02", "target_label": "Modern 424 GPA/PCA/pPCA", "target_kind_inferred": "geometric_morphometric_rebuild", "relationship_label": "entered GPA/PCA/pPCA rebuild", "evidence_file": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "evidence_snippet_or_reason": "424_final_morphologika_species-labels.txt and 424_final_data.csv examined", "confidence": "high", "notes": "Modern 424 branch begins from exported landmark/specimen files."}, {"source_id": "T01", "source_label": "77-tip consensus phylogeny", "source_kind_inferred": "phylogenetic_tree_artifact", "target_id": "G02", "target_label": "Modern 424 GPA/PCA/pPCA", "target_kind_inferred": "geometric_morphometric_rebuild", "relationship_label": "provided tree for pPCA", "evidence_file": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "evidence_snippet_or_reason": "consensusTree_10kTrees_Primates_Version3_s77.nex examined", "confidence": "high", "notes": "Tree-dependent pPCA branch."}, {"source_id": "G02", "source_label": "Modern 424 GPA/PCA/pPCA", "source_kind_inferred": "geometric_morphometric_rebuild", "target_id": "G04", "target_label": "Ordination trait sets", "target_kind_inferred": "analysis_ready_trait_tables", "relationship_label": "wrote ordination trait sets", "evidence_file": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "evidence_snippet_or_reason": "modern_ordinary_pca_taxon_mean_shape_77.csv and modern_phylogenetic_pca_taxon_mean_shape_77.csv written", "confidence": "high", "notes": "Modern trait tables are downstream outputs."}, {"source_id": "G03", "source_label": "Legacy 423/76 ordination branch", "source_kind_inferred": "legacy_ordination_branch", "target_id": "G04", "target_label": "Ordination trait sets", "target_kind_inferred": "analysis_ready_trait_tables", "relationship_label": "legacy trait branch compared/rebuilt", "evidence_file": "outputs/reports/ordination_shape_input_inventory.md", "evidence_snippet_or_reason": "save.7.Rdata modelData423 matches 423 extant rows of model_data424.csv", "confidence": "high", "notes": "Legacy branch provides comparison and reconstruction evidence."}, {"source_id": "G04", "source_label": "Ordination trait sets", "source_kind_inferred": "analysis_ready_trait_tables", "target_id": "A00", "target_label": "Allometry and size-QC screen", "target_kind_inferred": "size_shape_diagnostic", "relationship_label": "used for size-shape diagnostics", "evidence_file": "outputs/reports/allometry_size_shape_dashboard.html; reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Allometry size effect and size-review taxa summarized", "confidence": "medium", "notes": "Allometry checkpoint is tied to trait-set and size variables."}, {"source_id": "G04", "source_label": "Ordination trait sets", "source_kind_inferred": "analysis_ready_trait_tables", "target_id": "G05", "target_label": "Phylogenetic size residualization", "target_kind_inferred": "trait_transformation_operation", "relationship_label": "coordinate traits residualized by size", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "evidence_snippet_or_reason": "shape axes derived after Brownian phylogenetic GLS residualization of taxon mean Procrustes coordinates", "confidence": "high", "notes": "Primary residual-shape branch depends on coordinate trait sets."}, {"source_id": "T01", "source_label": "77-tip consensus phylogeny", "source_kind_inferred": "phylogenetic_tree_artifact", "target_id": "G05", "target_label": "Phylogenetic size residualization", "target_kind_inferred": "trait_transformation_operation", "relationship_label": "provided covariance/tree model", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "evidence_snippet_or_reason": "tree_77_consensus.nex examined", "confidence": "high", "notes": "Residualization is phylogenetic."}, {"source_id": "G05", "source_label": "Phylogenetic size residualization", "source_kind_inferred": "trait_transformation_operation", "target_id": "G06", "target_label": "Residual shape model inputs", "target_kind_inferred": "analysis_ready_model_inputs", "relationship_label": "packaged residual model inputs", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "evidence_snippet_or_reason": "OUwie input root and SURFACE input root written", "confidence": "high", "notes": "Residual PCA/pPCA outputs become model-ready files."}, {"source_id": "B01", "source_label": "Behavior coding and evidence tiers", "source_kind_inferred": "behavior_coding_operation", "target_id": "B02", "target_label": "Behavior state agreement audit", "target_kind_inferred": "verification_checkpoint", "relationship_label": "audited behavior coding", "evidence_file": "outputs/reports/asr_behavior_state_agreement_audit.md", "evidence_snippet_or_reason": "77 taxa audited; agreement/mixed/conflict calls reported", "confidence": "high", "notes": "Behavior state matrix was checked before downstream use."}, {"source_id": "B01", "source_label": "Behavior coding and evidence tiers", "source_kind_inferred": "behavior_coding_operation", "target_id": "A01", "target_label": "BayesTraits root-conditioned ASR", "target_kind_inferred": "ancestral_state_reconstruction", "relationship_label": "provided observed tip states", "evidence_file": "outputs/reports/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_diagnostics.md", "evidence_snippet_or_reason": "Locomotor collapsed6 and split7 ASR runs reported", "confidence": "high", "notes": "ASR runs require tip-state coding."}, {"source_id": "T01", "source_label": "77-tip consensus phylogeny", "source_kind_inferred": "phylogenetic_tree_artifact", "target_id": "A01", "target_label": "BayesTraits root-conditioned ASR", "target_kind_inferred": "ancestral_state_reconstruction", "relationship_label": "provided phylogeny for ASR", "evidence_file": "outputs/reports/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_diagnostics.md", "evidence_snippet_or_reason": "77-tip root-conditioned BayesTraits run", "confidence": "high", "notes": "BayesTraits ASR is tree-based."}, {"source_id": "A01", "source_label": "BayesTraits root-conditioned ASR", "source_kind_inferred": "ancestral_state_reconstruction", "target_id": "A02", "target_label": "ASR-to-OUwie regime branches", "target_kind_inferred": "regime_tree_construction", "relationship_label": "converted posterior decisions to regime trees", "evidence_file": "outputs/reports/asr_v4_conditioned_to_ouwie_regime_branches.md", "evidence_snippet_or_reason": "Constructs OUwie-ready 77-tip regime trees using V4 root-conditioned posterior evidence", "confidence": "high", "notes": "Primary OUwie regime branches are downstream of ASR."}, {"source_id": "A01", "source_label": "BayesTraits root-conditioned ASR", "source_kind_inferred": "ancestral_state_reconstruction", "target_id": "A03", "target_label": "Posterior-sampled ASR regime trees", "target_kind_inferred": "sensitivity_input_generation", "relationship_label": "sampled posterior regimes", "evidence_file": "outputs/reports/asr_v4_conditioned_posterior_sampled_regime_trees.md", "evidence_snippet_or_reason": "100 samples per hypothesis; approximate marginal-node sampling", "confidence": "high", "notes": "ASR posterior sensitivity derives from ASR output."}, {"source_id": "A04", "source_label": "Deterministic legacy ASR graft", "source_kind_inferred": "legacy_regime_tree_derivation", "target_id": "A02", "target_label": "ASR-to-OUwie regime branches", "target_kind_inferred": "regime_tree_construction", "relationship_label": "legacy graft informs harmonized branch history", "evidence_file": "outputs/reports/asr77_neanderthal_graft_report.md", "evidence_snippet_or_reason": "Neanderthal inserted deterministically into legacy 76-tip regime trees; no ASR rerun", "confidence": "medium", "notes": "Earlier harmonization branch is superseded by V4 ASR for current primary use."}, {"source_id": "G04", "source_label": "Ordination trait sets", "source_kind_inferred": "analysis_ready_trait_tables", "target_id": "O01", "target_label": "OUwie full-form PC grid", "target_kind_inferred": "comparative_model_grid", "relationship_label": "provided full-form trait sets", "evidence_file": "outputs/reports/ouwie_joint_grid_summary_report.md", "evidence_snippet_or_reason": "Trait sets: legacy_exported_pc, modern_ordinary_pca, modern_phylogenetic_pca", "confidence": "high", "notes": "Full-form OUwie grid uses PC1-PC4 plus size."}, {"source_id": "A02", "source_label": "ASR-to-OUwie regime branches", "source_kind_inferred": "regime_tree_construction", "target_id": "O01", "target_label": "OUwie full-form PC grid", "target_kind_inferred": "comparative_model_grid", "relationship_label": "provided regime trees", "evidence_file": "outputs/reports/ouwie_joint_grid_summary_report.md", "evidence_snippet_or_reason": "Hypotheses env_binary, locomotor_collapsed6, locomotor_split7; decision branches max_posterior/threshold", "confidence": "high", "notes": "OUwie full-form grid depends on ASR-derived regimes."}, {"source_id": "G06", "source_label": "Residual shape model inputs", "source_kind_inferred": "analysis_ready_model_inputs", "target_id": "O02", "target_label": "OUwie residual-shape grid", "target_kind_inferred": "comparative_model_grid_primary", "relationship_label": "provided residual shape traits", "evidence_file": "outputs/reports/ouwie_size_corrected_shape_grid_summary_report.md", "evidence_snippet_or_reason": "Residual PCA and residual pPCA shape-only branches", "confidence": "high", "notes": "Primary OUwie grid consumes residual model inputs."}, {"source_id": "A02", "source_label": "ASR-to-OUwie regime branches", "source_kind_inferred": "regime_tree_construction", "target_id": "O02", "target_label": "OUwie residual-shape grid", "target_kind_inferred": "comparative_model_grid_primary", "relationship_label": "provided collapsed locomotor/environment regimes", "evidence_file": "outputs/reports/ouwie_size_corrected_shape_grid_summary_report.md", "evidence_snippet_or_reason": "Primary branches across regime hypotheses and decisions", "confidence": "high", "notes": "Primary matched comparison is regime-specific."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "O03", "target_label": "OUwie identifiability audit", "target_kind_inferred": "model_parameter_diagnostic", "relationship_label": "saved fits audited", "evidence_file": "outputs/reports/ouwie_identifiability_audit.md", "evidence_snippet_or_reason": "Audited saved OUwie RDS/job results", "confidence": "high", "notes": "Parameter diagnostics are downstream of saved model grid."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "D01", "target_label": "Primary leverage sensitivity", "target_kind_inferred": "sensitivity_model_grid", "relationship_label": "baseline and altered branches compared", "evidence_file": "outputs/reports/primary_branch_leverage_sensitivity_input_preparation.md", "evidence_snippet_or_reason": "Prepared drop_neanderthalensis, drop_homo_sapiens, pool_biped_to_qwr, pool_biped_to_kwvc", "confidence": "high", "notes": "Leverage sensitivity starts from primary residual pPCA branch."}, {"source_id": "A02", "source_label": "ASR-to-OUwie regime branches", "source_kind_inferred": "regime_tree_construction", "target_id": "D01", "target_label": "Primary leverage sensitivity", "target_kind_inferred": "sensitivity_model_grid", "relationship_label": "baseline regime labels altered", "evidence_file": "outputs/reports/primary_branch_leverage_sensitivity_input_preparation.md", "evidence_snippet_or_reason": "Tip state table and node state decisions read", "confidence": "high", "notes": "Pooling/removal sensitivities alter ASR-derived regime inputs."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "D02", "target_label": "Primary ASR posterior sensitivity", "target_kind_inferred": "posterior_sensitivity_model_grid", "relationship_label": "baseline model pair repeated across sampled ASR trees", "evidence_file": "outputs/reports/primary_branch_asr_posterior_sensitivity_dashboard.html", "evidence_snippet_or_reason": "OUM wins 100/100; median Delta AICc -82.64", "confidence": "high", "notes": "Posterior sensitivity repeats OUM/BMS pair for the primary branch."}, {"source_id": "A03", "source_label": "Posterior-sampled ASR regime trees", "source_kind_inferred": "sensitivity_input_generation", "target_id": "D02", "target_label": "Primary ASR posterior sensitivity", "target_kind_inferred": "posterior_sensitivity_model_grid", "relationship_label": "provided sampled regime trees", "evidence_file": "outputs/reports/primary_branch_asr_posterior_sensitivity_input_preparation.md", "evidence_snippet_or_reason": "Found 100 sample dirs", "confidence": "high", "notes": "Sensitivity uses generated posterior-sampled ASR branches."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "D03", "target_label": "Targeted model adequacy simulations", "target_kind_inferred": "simulation_based_model_check", "relationship_label": "baseline OUM model simulated", "evidence_file": "outputs/reports/primary_branch_targeted_model_adequacy_dashboard.html", "evidence_snippet_or_reason": "Simulation-only adequacy check for OUM models; no refitting", "confidence": "high", "notes": "Adequacy depends on saved primary OUM fits."}, {"source_id": "D01", "source_label": "Primary leverage sensitivity", "source_kind_inferred": "sensitivity_model_grid", "target_id": "D03", "target_label": "Targeted model adequacy simulations", "target_kind_inferred": "simulation_based_model_check", "relationship_label": "pooled-regime OUM fits simulated", "evidence_file": "outputs/reports/primary_branch_targeted_model_adequacy_dashboard.html", "evidence_snippet_or_reason": "baseline, pool_biped_to_qwr, pool_biped_to_kwvc", "confidence": "high", "notes": "Adequacy includes selected leverage branches."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "D04", "target_label": "RRphylo rate diagnostics", "target_kind_inferred": "rate_heterogeneity_diagnostic", "relationship_label": "residual pPCA branch rate diagnostics", "evidence_file": "outputs/reports/rrphylo_rate_robustness_dashboard.html", "evidence_snippet_or_reason": "Primary residual pPCA collapsed6 max_posterior p=0.000133730", "confidence": "high", "notes": "Rate diagnostics examine primary trait/regime branch."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "D05", "target_label": "Rate/diffusion robustness", "target_kind_inferred": "comparative_robustness_diagnostic", "relationship_label": "OUwie comparison context supplied", "evidence_file": "outputs/reports/rate_diffusion_robustness_dashboard.html", "evidence_snippet_or_reason": "OUwie OUM vs BMS Delta AICc=-77.87 reported", "confidence": "high", "notes": "Robustness dashboard anchors interpretation to OUwie primary comparison."}, {"source_id": "D04", "source_label": "RRphylo rate diagnostics", "source_kind_inferred": "rate_heterogeneity_diagnostic", "target_id": "D05", "target_label": "Rate/diffusion robustness", "target_kind_inferred": "comparative_robustness_diagnostic", "relationship_label": "rate results incorporated", "evidence_file": "outputs/reports/rate_diffusion_robustness_dashboard.html", "evidence_snippet_or_reason": "Homo/Neanderthal high-rate ranks and RRphylo caution summarized", "confidence": "high", "notes": "Rate dashboard contributes to diffusion robustness synthesis."}, {"source_id": "G04", "source_label": "Ordination trait sets", "source_kind_inferred": "analysis_ready_trait_tables", "target_id": "S02", "target_label": "SURFACE grid", "target_kind_inferred": "exploratory_adaptive_shift_grid", "relationship_label": "provided non-residual and legacy trait sets", "evidence_file": "outputs/reports/surface_grid_summary.md", "evidence_snippet_or_reason": "Surface grid with legacy_exported_pc, modern_ordinary_pca, modern_phylogenetic_pca", "confidence": "high", "notes": "SURFACE grid includes non-residual branches."}, {"source_id": "G06", "source_label": "Residual shape model inputs", "source_kind_inferred": "analysis_ready_model_inputs", "target_id": "S02", "target_label": "SURFACE grid", "target_kind_inferred": "exploratory_adaptive_shift_grid", "relationship_label": "provided residual SURFACE inputs", "evidence_file": "outputs/reports/surface_grid_summary.md", "evidence_snippet_or_reason": "Surface grid includes residual_pca and residual_ppca", "confidence": "high", "notes": "Residual SURFACE inputs prepared alongside OUwie inputs."}, {"source_id": "T01", "source_label": "77-tip consensus phylogeny", "source_kind_inferred": "phylogenetic_tree_artifact", "target_id": "S02", "target_label": "SURFACE grid", "target_kind_inferred": "exploratory_adaptive_shift_grid", "relationship_label": "provided unlabeled tree", "evidence_file": "outputs/reports/surface_grid_summary.md", "evidence_snippet_or_reason": "Current 77-tip tree with biological regime labels removed", "confidence": "high", "notes": "SURFACE grid is tree-based."}, {"source_id": "S01", "source_label": "Legacy SURFACE saved state", "source_kind_inferred": "legacy_surface_archive", "target_id": "S02", "target_label": "SURFACE grid", "target_kind_inferred": "exploratory_adaptive_shift_grid", "relationship_label": "legacy comparison branch", "evidence_file": "outputs/reports/surface_grid_summary.md", "evidence_snippet_or_reason": "legacy_surface_reproduction_log_mean_csize trait set included", "confidence": "medium", "notes": "Legacy object helps anchor but exact historical comparison remains unresolved."}, {"source_id": "S02", "source_label": "SURFACE grid", "source_kind_inferred": "exploratory_adaptive_shift_grid", "target_id": "S03", "target_label": "SURFACE biological annotation", "target_kind_inferred": "exploratory_result_annotation", "relationship_label": "surface shifts annotated", "evidence_file": "reports/17_surface_shift_manuscript_decision.md", "evidence_snippet_or_reason": "Primary residual pPCA final_shift_count 14; final_regime_count 11; exploratory main-text use", "confidence": "high", "notes": "Annotation is downstream of SURFACE grid output."}, {"source_id": "O02", "source_label": "OUwie residual-shape grid", "source_kind_inferred": "comparative_model_grid_primary", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "primary model support synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Primary Delta AICc OUM-BMS = -77.87", "confidence": "high", "notes": "Primary claim derives from residual pPCA OUwie grid."}, {"source_id": "O03", "source_label": "OUwie identifiability audit", "source_kind_inferred": "model_parameter_diagnostic", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "diagnostics synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Model support and identifiability cautions summarized", "confidence": "high", "notes": "Identifiability audit informs manuscript decision."}, {"source_id": "D01", "source_label": "Primary leverage sensitivity", "source_kind_inferred": "sensitivity_model_grid", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "leverage sensitivity synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Drop/pool deltas listed", "confidence": "high", "notes": "Leverage results constrain wording."}, {"source_id": "D02", "source_label": "Primary ASR posterior sensitivity", "source_kind_inferred": "posterior_sensitivity_model_grid", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "ASR posterior sensitivity synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "OUM wins 100/100; bounded sensitivity caveat", "confidence": "high", "notes": "ASR uncertainty sensitivity informs confidence."}, {"source_id": "D03", "source_label": "Targeted model adequacy simulations", "source_kind_inferred": "simulation_based_model_check", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "adequacy caveats synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Core adequacy failures 0; Homo-pair failures 2-3", "confidence": "high", "notes": "Adequacy results constrain Homo/biped claims."}, {"source_id": "D05", "source_label": "Rate/diffusion robustness", "source_kind_inferred": "comparative_robustness_diagnostic", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "rate/diffusion caution synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "Homo and Neanderthal rate ranks 1 and 2; exploratory caution", "confidence": "high", "notes": "Rate diagnostics temper interpretation."}, {"source_id": "S03", "source_label": "SURFACE biological annotation", "source_kind_inferred": "exploratory_result_annotation", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "SURFACE context synthesized", "evidence_file": "reports/15_primary_result_interpretation_and_manuscript_decisions.md", "evidence_snippet_or_reason": "SURFACE treated as supplementary/exploratory", "confidence": "high", "notes": "SURFACE is contextual, not confirmatory."}, {"source_id": "B01", "source_label": "Behavior coding and evidence tiers", "source_kind_inferred": "behavior_coding_operation", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "behavior-evidence limitations synthesized", "evidence_file": "outputs/reports/biological_interpretation_synthesis.md", "evidence_snippet_or_reason": "Direct quantitative support limited; evidence tiers noted", "confidence": "medium", "notes": "Behavior coding quality affects claim strength."}, {"source_id": "P01", "source_label": "Primary result synthesis", "source_kind_inferred": "manuscript_decision_synthesis", "target_id": "P02", "target_label": "Publication figure/table build", "target_kind_inferred": "publication_artifact_rendering", "relationship_label": "feeds publication artifacts", "evidence_file": "scripts/26_build_manuscript_figures_tables_text.R; reports/19_publication_figure_table_visual_qa.md", "evidence_snippet_or_reason": "Publication figures/tables/text built from curated outputs", "confidence": "medium", "notes": "Script-level dependency is broad; exact per-figure source map is incomplete."}, {"source_id": "A02", "source_label": "ASR-to-OUwie regime branches", "source_kind_inferred": "regime_tree_construction", "target_id": "P03", "target_label": "ASR tree figure rendering", "target_kind_inferred": "publication_figure_rendering", "relationship_label": "regime trees visualized", "evidence_file": "reports/23_main_text_tree_figure_redesign.md", "evidence_snippet_or_reason": "Source script renders ASR tree figures", "confidence": "high", "notes": "Main/supplement ASR tree figures depend on regime tree artifacts."}, {"source_id": "P02", "source_label": "Publication figure/table build", "source_kind_inferred": "publication_artifact_rendering", "target_id": "P04", "target_label": "Quarto manuscript and supplement", "target_kind_inferred": "manuscript_rendering", "relationship_label": "figures/tables included in manuscript", "evidence_file": "scripts/18_render_manuscript.R; manuscript/main_text/chapter2_manuscript.qmd", "evidence_snippet_or_reason": "Quarto manuscript render uses manuscript figure/table outputs", "confidence": "high", "notes": "Manuscript assembly consumes publication artifacts."}, {"source_id": "P03", "source_label": "ASR tree figure rendering", "source_kind_inferred": "publication_figure_rendering", "target_id": "P04", "target_label": "Quarto manuscript and supplement", "target_kind_inferred": "manuscript_rendering", "relationship_label": "tree figures included or staged for manuscript", "evidence_file": "reports/23_main_text_tree_figure_redesign.md; manuscript/figures/", "evidence_snippet_or_reason": "Environment and locomotor tree figures rendered for manuscript use", "confidence": "high", "notes": "ASR tree figures are publication outputs."}, {"source_id": "P02", "source_label": "Publication figure/table build", "source_kind_inferred": "publication_artifact_rendering", "target_id": "P05", "target_label": "Dashboard and visual QA system", "target_kind_inferred": "reporting_and_quality_dashboard", "relationship_label": "figure/table QA indexed", "evidence_file": "reports/19_publication_figure_table_visual_qa.md; outputs/reports/dashboard_index.html", "evidence_snippet_or_reason": "Current figure QA includes figures and dashboard links", "confidence": "high", "notes": "Dashboard captures publication QA status."}, {"source_id": "P04", "source_label": "Quarto manuscript and supplement", "source_kind_inferred": "manuscript_rendering", "target_id": "P05", "target_label": "Dashboard and visual QA system", "target_kind_inferred": "reporting_and_quality_dashboard", "relationship_label": "render status indexed", "evidence_file": "outputs/reports/dashboard_index.html; outputs/reports/20_dashboard_system_audit.md", "evidence_snippet_or_reason": "Dashboard system tracks reports and workstream outputs", "confidence": "high", "notes": "Dashboard is a reporting layer over manuscript preparation."}, {"source_id": "U01", "source_label": "Dense correspondence / learned morphospace branch not found", "source_kind_inferred": "unresolved_absent_branch", "target_id": "P01", "target_label": "Primary result synthesis", "target_kind_inferred": "manuscript_decision_synthesis", "relationship_label": "not used in current primary claims", "evidence_file": "recursive active-tree audit", "evidence_snippet_or_reason": "No active dense correspondence or learned morphospace records found", "confidence": "medium", "notes": "Absence finding is recorded so the graph does not invent an unsupported branch."}], "dimensions": [{"node_id": "I01", "artifact_path": "outputs/tables/input_file_manifest.csv", "artifact_role": "output manifest", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "110", "dimension_label": "110 candidate legacy files", "evidence_file": "outputs/reports/input_file_inventory_report.md", "confidence": "high", "notes": "Report also states 98 recommended copies."}, {"node_id": "I02", "artifact_path": "data/", "artifact_role": "staged copied inputs", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "98", "dimension_label": "98 copied/verified staged inputs", "evidence_file": "outputs/reports/copied_input_report.md", "confidence": "high", "notes": "Small approved text/CSV/tree files; no raw scans."}, {"node_id": "V01", "artifact_path": "data/analysis_ready/legacy/PROJECT_1/Cuboid_Study/JHE Cuboid Project 2016/model_data424.csv", "artifact_role": "validated current branch", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "424", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "424 specimens; 77 taxa", "evidence_file": "outputs/reports/input_provenance_validation_report.md", "confidence": "high", "notes": "Includes Homo_sapiens_neanderthalensis."}, {"node_id": "V01", "artifact_path": "legacy 423/76 branch", "artifact_role": "validated legacy branch", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "423", "n_taxa": "76", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "423 specimens; 76 extant taxa", "evidence_file": "outputs/reports/input_provenance_validation_report.md", "confidence": "high", "notes": "Neanderthal absent from this legacy branch."}, {"node_id": "G01", "artifact_path": "data/exported_primary/legacy/PROJECT_1/Cuboid_Study/JHE Cuboid Project 2016/424_final_morphologika_species-labels.txt", "artifact_role": "landmark export", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "424", "n_taxa": "", "n_landmarks": "126", "n_coords": "378", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "424 specimens; 126 3D landmarks", "evidence_file": "outputs/reports/modern_424_gpa_pca_ppca_report.md", "confidence": "high", "notes": "Proximal/distal cuboid articular-facet landmarks/semilandmarks."}, {"node_id": "G01", "artifact_path": "data/exported_primary/legacy/PROJECT_1/Cuboid_Study/JHE Cuboid Project 2016/424_final_data.csv", "artifact_role": "specimen metadata input", "dimension_kind": "tier2_csv_inspected", "n_rows": "424", "n_cols": "5", "n_specimens": "424", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "424 rows x 5 columns", "evidence_file": "data/exported_primary/legacy/PROJECT_1/Cuboid_Study/JHE Cuboid Project 2016/424_final_data.csv", "confidence": "high", "notes": ""}, {"node_id": "G02", "artifact_path": "data/processed/modern_424_gpa/modern_424_gpa_coordinates.csv", "artifact_role": "GPA coordinate output", "dimension_kind": "tier2_csv_inspected", "n_rows": "424", "n_cols": "379", "n_specimens": "424", "n_taxa": "", "n_landmarks": "126", "n_coords": "378", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "424 specimens x 378 coordinate columns", "evidence_file": "data/processed/modern_424_gpa/modern_424_gpa_coordinates.csv", "confidence": "high", "notes": ""}, {"node_id": "G03", "artifact_path": "legacy ordination saved objects and exported PC tables", "artifact_role": "legacy ordination branch", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "423", "n_taxa": "76", "n_landmarks": "", "n_coords": "", "n_axes": "6", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "423 specimens; 76 taxa; PC1-PC6 legacy scores", "evidence_file": "outputs/reports/ordination_shape_input_inventory.md", "confidence": "high", "notes": "bgPCA/form-model branch is separate legacy/visualization branch."}, {"node_id": "G03", "artifact_path": "data/analysis_ready/legacy/PROJECT_1/Cuboid_Study/JHE Cuboid Project 2016/model_data424.csv", "artifact_role": "legacy exported specimen scores", "dimension_kind": "tier2_csv_inspected", "n_rows": "424", "n_cols": "10", "n_specimens": "424", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "6", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "424 rows x 10 columns; PC1-PC6", "evidence_file": "outputs/reports/ordination_shape_input_inventory.md", "confidence": "high", "notes": ""}, {"node_id": "G04", "artifact_path": "data/analysis_ready/ordination_trait_sets/modern_taxon_mean_procrustes_coordinates_77.csv", "artifact_role": "taxon mean coordinate trait table", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "379", "n_specimens": "", "n_taxa": "77", "n_landmarks": "126", "n_coords": "378", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 378 coordinate columns", "evidence_file": "data/analysis_ready/ordination_trait_sets/modern_taxon_mean_procrustes_coordinates_77.csv", "confidence": "high", "notes": ""}, {"node_id": "G04", "artifact_path": "data/analysis_ready/ordination_trait_sets/modern_ordinary_pca_taxon_mean_shape_77.csv", "artifact_role": "ordinary PCA trait table", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "82", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "77", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa; ordinary PCA axes", "evidence_file": "data/analysis_ready/ordination_trait_sets/modern_ordinary_pca_taxon_mean_shape_77.csv", "confidence": "high", "notes": ""}, {"node_id": "G04", "artifact_path": "data/analysis_ready/ordination_trait_sets/modern_phylogenetic_pca_taxon_mean_shape_77.csv", "artifact_role": "phylogenetic PCA trait table", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "81", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "76", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa; pPCA axes", "evidence_file": "data/analysis_ready/ordination_trait_sets/modern_phylogenetic_pca_taxon_mean_shape_77.csv", "confidence": "high", "notes": ""}, {"node_id": "G05", "artifact_path": "data/analysis_ready/ordination_trait_sets/phylo_size_corrected_residual_coordinates_77.csv", "artifact_role": "residual coordinate output", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "379", "n_specimens": "", "n_taxa": "77", "n_landmarks": "126", "n_coords": "378", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 378 residual coordinate columns", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": ""}, {"node_id": "G05", "artifact_path": "data/analysis_ready/ordination_trait_sets/phylo_size_corrected_residual_ppca_taxon_mean_shape_77.csv", "artifact_role": "residual pPCA output", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "80", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "75", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa; residual pPCA axes", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": ""}, {"node_id": "G06", "artifact_path": "data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/phylo_size_corrected_residual_ppca/locomotor_collapsed6/max_posterior/ouwie_shape_pc1_pc4_phylo_size_corrected.csv", "artifact_role": "primary residual shape OUwie input", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "6", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "4", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 4 residual pPCA axes + regime", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": ""}, {"node_id": "G06", "artifact_path": "data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/", "artifact_role": "residual model input bundle", "dimension_kind": "tier2_file_count", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "72", "dimension_label": "72 model-input files across residual PCA/pPCA branches", "evidence_file": "file count under data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/", "confidence": "high", "notes": "Lightweight recursive file count only."}, {"node_id": "B01", "artifact_path": "data/behavior_coding/asr_tip_state_coding_matrix_77.csv", "artifact_role": "behavior coding matrix", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "48", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 48 coding/evidence columns", "evidence_file": "data/behavior_coding/asr_tip_state_coding_matrix_77.csv", "confidence": "high", "notes": ""}, {"node_id": "B01", "artifact_path": "data/behavior_coding/asr_tip_state_publication_evidence_matrix_77.csv", "artifact_role": "publication evidence matrix", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "17", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 17 evidence columns", "evidence_file": "data/behavior_coding/asr_tip_state_publication_evidence_matrix_77.csv", "confidence": "high", "notes": ""}, {"node_id": "B02", "artifact_path": "outputs/tables/asr_behavior_state_agreement_audit.csv", "artifact_role": "behavior agreement audit table", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "26", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 26 agreement-audit columns", "evidence_file": "outputs/tables/asr_behavior_state_agreement_audit.csv", "confidence": "high", "notes": ""}, {"node_id": "T01", "artifact_path": "data/analysis_ready/branch_77_neanderthal/tree_77_consensus.nex", "artifact_role": "phylogenetic tree", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "77", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 terminal taxa", "evidence_file": "outputs/reports/phylo_size_corrected_model_input_preparation.md", "confidence": "high", "notes": "Consensus tree with Homo_sapiens_neanderthalensis."}, {"node_id": "A01", "artifact_path": "outputs/tables/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_run_manifest.csv", "artifact_role": "BayesTraits ASR run", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "77", "n_states": "6", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 tips; collapsed6 locomotor ASR; 5 chains x 20M", "evidence_file": "outputs/reports/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_diagnostics.md", "confidence": "high", "notes": "Split7 branch also reported; table fields do not include n_chains/n_iterations columns."}, {"node_id": "A01", "artifact_path": "outputs/tables/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_node_posterior_means.csv", "artifact_role": "ASR node posterior summary", "dimension_kind": "tier2_csv_inspected", "n_rows": "1001", "n_cols": "9", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "node posterior mean table", "evidence_file": "outputs/tables/bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2_node_posterior_means.csv", "confidence": "high", "notes": ""}, {"node_id": "A02", "artifact_path": "outputs/tables/asr_v4_conditioned_to_regime_branch_manifest.csv", "artifact_role": "OUwie regime branch manifest", "dimension_kind": "tier2_csv_inspected", "n_rows": "6", "n_cols": "22", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "ASR-to-OUwie branch manifest", "evidence_file": "outputs/tables/asr_v4_conditioned_to_regime_branch_manifest.csv", "confidence": "high", "notes": ""}, {"node_id": "A03", "artifact_path": "outputs/tables/asr_v4_conditioned_posterior_sampled_regime_branch_manifest.csv", "artifact_role": "posterior-sampled branch manifest", "dimension_kind": "tier2_csv_inspected", "n_rows": "300", "n_cols": "14", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "300", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "300 sampled branch rows; 100 per hypothesis", "evidence_file": "outputs/tables/asr_v4_conditioned_posterior_sampled_regime_branch_manifest.csv", "confidence": "high", "notes": ""}, {"node_id": "A04", "artifact_path": "data/analysis_ready/model_branches/asr_77_harmonized/", "artifact_role": "deterministic graft output", "dimension_kind": "tier1_reported", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "77", "n_states": "", "n_trees": "3", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "3 grafted 77-tip regime trees", "evidence_file": "outputs/reports/asr77_neanderthal_graft_report.md", "confidence": "high", "notes": "env.phy77.nex, loc.phy77.nex, l1ou.phy77.nex; no ASR rerun."}, {"node_id": "O01", "artifact_path": "outputs/tables/ouwie_joint_grid_results.csv", "artifact_role": "full-form OUwie grid results", "dimension_kind": "tier2_csv_inspected", "n_rows": "144", "n_cols": "38", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "144", "n_models": "144", "n_simulations": "", "n_files": "", "dimension_label": "144 successful full-form OUwie jobs", "evidence_file": "outputs/reports/ouwie_joint_grid_summary_report.md", "confidence": "high", "notes": ""}, {"node_id": "O02", "artifact_path": "outputs/tables/ouwie_size_corrected_shape_grid_results.csv", "artifact_role": "residual-shape OUwie grid results", "dimension_kind": "tier2_csv_inspected", "n_rows": "96", "n_cols": "38", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "96", "n_models": "96", "n_simulations": "", "n_files": "", "dimension_label": "96 residual-shape OUwie jobs", "evidence_file": "outputs/reports/ouwie_size_corrected_shape_grid_summary_report.md", "confidence": "high", "notes": ""}, {"node_id": "O02", "artifact_path": "data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/phylo_size_corrected_residual_ppca/locomotor_collapsed6/max_posterior/ouwie_shape_pc1_pc4_phylo_size_corrected.csv", "artifact_role": "primary OUwie input table", "dimension_kind": "tier2_csv_inspected", "n_rows": "77", "n_cols": "6", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "4", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa x 4 residual pPCA axes + regime", "evidence_file": "data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/phylo_size_corrected_residual_ppca/locomotor_collapsed6/max_posterior/ouwie_shape_pc1_pc4_phylo_size_corrected.csv", "confidence": "high", "notes": ""}, {"node_id": "O03", "artifact_path": "outputs/tables/ouwie_size_corrected_shape_parameter_diagnostics_long.csv", "artifact_role": "OUwie parameter diagnostics", "dimension_kind": "tier2_csv_inspected", "n_rows": "3840", "n_cols": "18", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "size-corrected shape parameter diagnostics table", "evidence_file": "outputs/tables/ouwie_size_corrected_shape_parameter_diagnostics_long.csv", "confidence": "high", "notes": ""}, {"node_id": "S01", "artifact_path": "../PROJECT_1/**/surface.save.Rdata", "artifact_role": "legacy SURFACE modelData77", "dimension_kind": "tier1_reported", "n_rows": "77", "n_cols": "", "n_specimens": "", "n_taxa": "77", "n_landmarks": "", "n_coords": "", "n_axes": "5", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "77 taxa; csize + PC1-PC4", "evidence_file": "outputs/reports/surface_legacy_provenance_report.md", "confidence": "high", "notes": "Reported from saved object; not reloaded by this generator."}, {"node_id": "S02", "artifact_path": "outputs/tables/surface_grid_model_summary.csv", "artifact_role": "SURFACE model summary", "dimension_kind": "tier2_csv_inspected", "n_rows": "6", "n_cols": "15", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "6", "n_simulations": "", "n_files": "", "dimension_label": "6 SURFACE trait-set fits", "evidence_file": "outputs/tables/surface_grid_model_summary.csv", "confidence": "high", "notes": ""}, {"node_id": "S03", "artifact_path": "outputs/tables/biological_surface_shift_annotation.csv", "artifact_role": "SURFACE shift annotation table", "dimension_kind": "tier2_csv_inspected", "n_rows": "83", "n_cols": "17", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "83 biological SURFACE annotation rows", "evidence_file": "outputs/tables/biological_surface_shift_annotation.csv", "confidence": "high", "notes": ""}, {"node_id": "D01", "artifact_path": "outputs/tables/primary_branch_leverage_sensitivity_branch_summary.csv", "artifact_role": "leverage sensitivity branch summary", "dimension_kind": "tier2_csv_inspected", "n_rows": "5", "n_cols": "15", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "5 primary/leverage branches", "evidence_file": "outputs/tables/primary_branch_leverage_sensitivity_branch_summary.csv", "confidence": "high", "notes": ""}, {"node_id": "D02", "artifact_path": "outputs/tables/primary_branch_asr_posterior_sensitivity_job_results/", "artifact_role": "ASR posterior sensitivity job outputs", "dimension_kind": "tier2_file_count", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "200", "n_models": "", "n_simulations": "", "n_files": "200", "dimension_label": "200 OUM/BMS job result files across 100 samples", "evidence_file": "file count under outputs/tables/primary_branch_asr_posterior_sensitivity_job_results/", "confidence": "high", "notes": "Two fitted model files per sample."}, {"node_id": "D02", "artifact_path": "outputs/tables/primary_branch_asr_posterior_sensitivity_paired_model_comparison.csv", "artifact_role": "ASR posterior sensitivity paired comparison", "dimension_kind": "tier2_csv_inspected", "n_rows": "100", "n_cols": "28", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "100", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "100 paired OUM/BMS sample comparisons", "evidence_file": "outputs/tables/primary_branch_asr_posterior_sensitivity_paired_model_comparison.csv", "confidence": "high", "notes": ""}, {"node_id": "D03", "artifact_path": "outputs/tables/primary_branch_targeted_adequacy_manifest.csv", "artifact_role": "targeted adequacy manifest", "dimension_kind": "tier2_csv_inspected", "n_rows": "3", "n_cols": "11", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "1000", "n_files": "", "dimension_label": "targeted adequacy simulation manifest", "evidence_file": "outputs/tables/primary_branch_targeted_adequacy_manifest.csv", "confidence": "high", "notes": ""}, {"node_id": "D04", "artifact_path": "outputs/tables/primary_branch_rrphylo_top_rate_branches.csv", "artifact_role": "RRphylo top-rate branches", "dimension_kind": "tier2_csv_inspected", "n_rows": "80", "n_cols": "32", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "top-rate branch table", "evidence_file": "outputs/tables/primary_branch_rrphylo_top_rate_branches.csv", "confidence": "high", "notes": ""}, {"node_id": "D05", "artifact_path": "outputs/tables/rate_diffusion_robustness_decision_summary.csv", "artifact_role": "rate/diffusion decision summary", "dimension_kind": "tier2_csv_inspected", "n_rows": "5", "n_cols": "4", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "", "dimension_label": "rate/diffusion decision summary table", "evidence_file": "outputs/tables/rate_diffusion_robustness_decision_summary.csv", "confidence": "high", "notes": ""}, {"node_id": "P02", "artifact_path": "manuscript/figures/; manuscript/tables/", "artifact_role": "publication artifacts", "dimension_kind": "tier2_file_count", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "22", "dimension_label": "16 manuscript figures; 6 manuscript tables/files", "evidence_file": "file counts under manuscript/figures and manuscript/tables", "confidence": "high", "notes": "Lightweight file count; includes duplicate/renumbered figure variants if present."}, {"node_id": "P05", "artifact_path": "outputs/reports/; outputs/figures/; outputs/tables/", "artifact_role": "dashboard/reporting output buckets", "dimension_kind": "tier2_file_count", "n_rows": "", "n_cols": "", "n_specimens": "", "n_taxa": "", "n_landmarks": "", "n_coords": "", "n_axes": "", "n_tips": "", "n_states": "", "n_trees": "", "n_jobs": "", "n_models": "", "n_simulations": "", "n_files": "1322", "dimension_label": "dashboard/report/table/figure output buckets counted", "evidence_file": "lightweight recursive file counts under outputs/reports, outputs/figures, outputs/tables", "confidence": "medium", "notes": "Grouped output-bucket count, not a curated publication artifact count."}], "stageLabels": {"legacy_staging": "Evidence Staging", "morphometrics": "Landmark GM / Trait Construction", "asr_behavior": "Behavior Coding / ASR", "model_fitting": "Comparative Modeling", "surface": "SURFACE Context", "diagnostics": "Sensitivity / Robustness", "publication": "Publication Outputs", "unresolved": "Unresolved / Missing"}, "runtimeNotes": {"V01": ["424 specimen branch validated", "77 terminal taxa checked", "Neanderthal branch present"], "G01": ["126 proximal/distal cuboid articular-facet landmarks", "424 specimens"], "G02": ["GPA/PCA/pPCA rebuilt", "Modern 424 branch", "Legacy PC correlations checked"], "G04": ["Taxon means", "Ordinary PCA and pPCA trait sets", "Procrustes-coordinate tables"], "G05": ["Phylogenetic GLS residualization", "Size variable: mean_log_csize", "Residual pPCA PC1-PC4 primary"], "B01": ["77 taxa behavior matrix", "Evidence tiers recorded", "Author/literature review flags retained"], "A01": ["BayesTraits V4 root-conditioned ASR", "5 chains", "20M iterations for locomotor run"], "A02": ["OUwie-ready regime trees", "Environment, collapsed6, split7", "Max-posterior and threshold branches"], "A03": ["100 sampled regime sets", "Marginal-node approximation", "Not posterior tree uncertainty"], "O02": ["Primary branch", "Residual pPCA PC1-PC4", "Locomotor OUM favored over BMS"], "D01": ["Drop Neanderthal", "Drop Homo sapiens", "Pool Biped to Qwr / Kw-Vc"], "D02": ["100 sampled ASR branches", "OUM wins 100/100", "Bounded ASR sensitivity"], "D03": ["1000 simulations per selected model", "Core adequacy failures: 0", "Homo-pair caution retained"], "D04": ["Homo and Neanderthal high-rate tips", "RRphylo exploratory diagnostic"], "S03": ["Exploratory context", "Not confirmatory evidence", "Agreement with locomotor labels modest"], "P01": ["Manuscript-safe primary claim", "SURFACE exploratory", "Rate leverage caveat retained"], "P02": ["Publication figure/table rendering", "Figure numbering variants remain"], "U01": ["No active dense branch found", "No mesh/checkpoint artifacts found in active tree"]}, "codeSnippets": {"I01": [{"path": "scripts/01_inventory_legacy_inputs.R", "language": "r", "snippet": "   3: # Purpose: inventory legacy text/CSV/tree inputs without modifying legacy files.\n   4: # Inputs: legacy project folders under ../PROJECT_1.\n   5: # Outputs:\n   6: #   outputs/tables/input_file_manifest.csv\n   7: #   outputs/reports/input_file_inventory_report.md\n   8: # Heavy analysis: no. Package installs: prohibited.\n   9: \n  10: new_root <- normalizePath(getwd(), mustWork = TRUE)\n...\n  88:     return(c(\"inspect_only\", \"legacy generated output or command log; not staged as primary input yet\"))\n  89:   }\n  90:   if (grepl(\"arbbt76\\\\.csv\", lower)) {\n  91:     return(c(\"inspect_only\", \"large BayesTraits-style output; keep out of input layer until output-staging policy is set\"))\n  92:   }\n  93:   if (bytes > 25 * 1024^2) {\n  94:     return(c(\"inspect_only\", \"larger than 25 MiB threshold for first-pass input staging\"))\n  95:   }", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "I02": [{"path": "scripts/03_copy_or_link_exported_primary_data.R", "language": "r", "snippet": "   1: #!/usr/bin/env Rscript\n   2: \n   3: # Purpose: copy approved legacy text/CSV/tree inputs into the clean project.\n   4: # Inputs: outputs/tables/input_file_manifest.csv from 01_inventory_legacy_inputs.R.\n   5: # Outputs:\n   6: #   data/<category>/legacy/<legacy-relative-path>\n   7: #   outputs/tables/copied_input_manifest.csv\n   8: #   outputs/reports/copied_input_report.md\n...\n  98:   )\n  99: }\n 100: \n 101: write.csv(copy_manifest, file.path(out_tables, \"copied_input_manifest.csv\"), row.names = FALSE)\n 102: \n 103: counts_status <- as.data.frame(table(copy_manifest$copy_status), stringsAsFactors = FALSE)\n 104: names(counts_status) <- c(\"copy_status\", \"file_count\")\n 105: counts_category <- as.data.frame(table(copy_manifest$data_category), stringsAsFactors = FALSE)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "V01": [{"path": "scripts/04_validate_specimen_metadata.R", "language": "r", "snippet": "   2: \n   3: # Purpose: validate copied specimen/taxon metadata, analysis-ready tables, trees,\n   4: # and behavior coding files. This script does not run GPA/PCA/OU models.\n   5: # Inputs: outputs/tables/copied_input_manifest.csv and copied files in data/.\n   6: # Outputs:\n   7: #   outputs/reports/input_data_validation_report.md\n   8: #   outputs/tables/taxon_label_crosswalk.csv\n   9: #   outputs/tables/specimen_accounting_initial.csv\n...\n 448:   \"\",\n 449:   \"## Recommended Next Step\",\n 450:   \"\",\n 451:   \"Use `taxon_set_pairwise_overlap.csv` and `specimen_accounting_initial.csv` to designate the final analysis branch: the exported-primary specimen table, th...\n 452: )\n 453: \n 454: writeLines(report, file.path(out_reports, \"input_data_validation_report.md\"))\n 455: ", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "G02": [{"path": "scripts/07c_modern_424_gpa_pca_ppca.R", "language": "r", "snippet": " 132: metadata_424$analysis_taxon[metadata_424$Specimen == \"Fossil_Tabun_1_CUB\"] <- \"Homo_sapiens_neanderthalensis\"\n 133: \n 134: curves <- as.matrix(read.csv(file.path(legacy_root, \"curveslide_old.csv\"), check.names = FALSE))\n 135: surfaces <- as.numeric(read.csv(file.path(legacy_root, \"surfslide_old.csv\"), header = FALSE)[, 1])\n 136: \n 137: set.seed(20260510)\n 138: gpa <- geomorph::gpagen(\n 139:   A = coords_424,\n...\n   4: #          dataset including Fossil_Tabun_1_CUB as Homo_sapiens_neanderthalensis.\n   5: # Inputs: 424 Morphologika file, centroid-size metadata, curves/surfaces,\n   6: #         77-tip consensus tree.\n   7: # Outputs: modern 77-taxon ordinary PCA and pPCA trait sets plus validation\n   8: #          against legacy exported PC scores.\n   9: # Heavy analysis: moderate GPA with semilandmark sliding.\n  10: # Package installs: prohibited.\n  11: ", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "G03": [{"path": "scripts/07a_inventory_shape_ordination_inputs.R", "language": "r", "snippet": "  69:   file_row(file.path(legacy_root, \"423_final_data.csv\"), \"423-specimen metadata\", \"Specimen, taxon, centroid size.\"),\n  70:   file_row(file.path(legacy_root, \"424_final_data.csv\"), \"424-specimen metadata\", \"Adds Fossil_Tabun_1_CUB relative to 423 branch.\"),\n  71:   file_row(file.path(legacy_root, \"Cuboid_GPA_Coords.csv\"), \"423-specimen exported GPA coordinates\", \"Exact export of save.3.Rdata final.gpa$coords if valida...\n  72:   file_row(file.path(legacy_root, \"model_data424.csv\"), \"424-specimen ordinary PC scores\", \"Confirmed source for current 77-taxon SURFACE branch.\"),\n  73:   file_row(file.path(legacy_root, \"form_model_data423.csv\"), \"423-specimen bgPCA/group-PCA scores\", \"Shape-only bgPCA branch from save.4.1.Rdata.\"),\n  74:   file_row(file.path(legacy_root, \"modelData77.csv\"), \"Legacy-named taxon mean PC file\", \"File has 76 rows despite name; saved surface object has true 77-row...\n  75:   file_row(file.path(legacy_root, \"save.3.Rdata\"), \"Saved 423-specimen GPA workspace\", \"Contains final.gpa, coords423, curves, surfaces, phy76.\"),\n  76:   file_row(file.path(legacy_root, \"save.4.Rdata\"), \"Saved ordinary/group PCA workspace\", \"Contains model_data423 and a groupPCA object with size included.\"),\n...\n 106:   stringsAsFactors = FALSE\n 107: )\n 108: \n 109: model_data424 <- read.csv(file.path(legacy_root, \"model_data424.csv\"), check.names = FALSE)\n 110: model_data424$log_csize <- log(model_data424$csize)\n 111: save7 <- new.env(parent = emptyenv())\n 112: load(file.path(legacy_root, \"save.7.Rdata\"), envir = save7)\n 113: common_model <- intersect(save7$modelData423$specimen, model_data424$specimen)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "A00": [{"path": "scripts/13a_run_allometry_size_shape_models.R", "language": "r", "snippet": " 755:          \" raw p < 0.05 regime-after-size tests, but \",\n 756:          axis_screen_metrics$value[axis_screen_metrics$metric == \"axis_tests_fdr_lt_0_05_regime_after_size\"],\n 757:          \" survive BH FDR < 0.05 with AIC improvement. Several locomotor tests are close to the threshold and should be reported as sensitivity evidence, not...\n 758:   \"Because OUwie included mean_log_csize as one response trait rather than removing allometric shape effects, the next comparative-model step should rerun OU...\n 759: )\n 760: \n 761: files_examined <- c(\n 762:   tree_path,\n...\n   9: #   data/analysis_ready/ordination_trait_sets/modern_taxon_mean_procrustes_coordinates_77.csv\n  10: #   data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_current_5Menv_20Mloc_regime_branches/*/*/tip_state_table.csv\n  11: # Outputs:\n  12: #   outputs/tables/allometry_pgls_axis_model_comparison.csv\n  13: #   outputs/tables/allometry_pgls_axis_coefficients.csv\n  14: #   outputs/tables/allometry_direct_procrustes_procD_results.csv\n  15: #   outputs/tables/allometry_regime_size_summary.csv\n  16: #   outputs/reports/allometry_size_shape_dashboard.html", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "G05": [{"path": "scripts/13b_prepare_phylogenetic_size_corrected_trait_sets.R", "language": "r", "snippet": "   2: \n   3: # Purpose: create phylogenetically size-corrected 77-taxon shape summaries.\n   4: # Inputs:\n   5: #   data/analysis_ready/ordination_trait_sets/modern_taxon_mean_procrustes_coordinates_77.csv\n   6: #   data/analysis_ready/ordination_trait_sets/modern_ordinary_pca_taxon_mean_shape_77.csv\n   7: #   data/analysis_ready/branch_77_neanderthal/tree_77_consensus.nex\n   8: # Outputs:\n   9: #   data/analysis_ready/ordination_trait_sets/phylo_size_corrected_*.csv\n...\n 400: </style></head><body><main>\n 401: <h1>Phylogenetic Size Correction Dashboard</h1>\n 402: <p class=\\\"muted\\\">Generated \", html_escape(format(Sys.time(), \"%Y-%m-%d %H:%M:%S %Z\")), \"</p>\n 403: <div class=\\\"callout\\\"><strong>Primary interpretation.</strong> This branch removes allometric shape variation with Brownian phylogenetic GLS before ordinati...\n 404: <div class=\\\"callout warn\\\"><strong>Decision rule.</strong> If locomotor/environment support remains strong on residual PC axes, the evidence supports size-i...\n 405: \n 406: <h2>Figures</h2>\n 407: <div class=\\\"grid\\\">\",", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "G06": [{"path": "scripts/13c_prepare_size_corrected_model_inputs.R", "language": "r", "snippet": "   5: # Inputs:\n   6: #   data/analysis_ready/ordination_trait_sets/phylo_size_corrected_residual_pca_taxon_mean_shape_77.csv\n   7: #   data/analysis_ready/ordination_trait_sets/phylo_size_corrected_residual_ppca_taxon_mean_shape_77.csv\n   8: #   data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_current_5Menv_20Mloc_regime_branches/\n   9: #   data/analysis_ready/branch_77_neanderthal/tree_77_consensus.nex\n  10: # Outputs:\n  11: #   data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/\n  12: #   data/analysis_ready/surface_phylo_size_corrected_pc1_pc4/\n...\n 226:     Axis4 = trait_df$Axis4,\n 227:     stringsAsFactors = FALSE\n 228:   )\n 229:   write_csv(surface_df, file.path(surface_dir, \"surface_traits_pc1_pc4.csv\"))\n 230:   surface_numeric <- surface_df[, paste0(\"Axis\", 1:4), drop = FALSE]\n 231:   rownames(surface_numeric) <- surface_df$analysis_taxon\n 232:   write_csv(data.frame(analysis_taxon = rownames(surface_numeric), surface_numeric, check.names = FALSE),\n 233:             file.path(surface_dir, \"surface_traits_pc1_pc4_with_rownames.csv\"))", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "B01": [{"path": "scripts/09v_build_behavior_coding_matrix.py", "language": "python", "snippet": " 488:         f\"- Redevelopment root: `{NEW_ROOT}`\",\n 489:         f\"- Script: `{rel(Path(__file__))}`\",\n 490:         f\"- Python: `{sys.version.split()[0]}`\",\n 491:         \"- Heavy analyses: none. This script did not rerun BayesTraits, OUwie, or SURFACE.\",\n 492:         f\"- Authority rule: {AUTHORITY_RULE}\",\n 493:         \"\",\n 494:         \"## Repository Access\",\n 495:         \"\",\n...\n  20: \n  21: NEW_ROOT = Path(__file__).resolve().parents[1]\n  22: PROJECT_ROOT = NEW_ROOT.parent\n  23: OUT_TABLES = NEW_ROOT / \"outputs/tables\"\n  24: OUT_REPORTS = NEW_ROOT / \"outputs/reports\"\n  25: OUT_LOGS = NEW_ROOT / \"outputs/logs\"\n  26: DATA_OUT = NEW_ROOT / \"data/behavior_coding\"\n  27: ", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "B02": [{"path": "scripts/09x_audit_behavior_state_agreement.py", "language": "python", "snippet": "  21: NEW_ROOT = Path(__file__).resolve().parents[1]\n  22: PROJECT_ROOT = NEW_ROOT.parent\n  23: REPO_ROOT = PROJECT_ROOT / \"primate_locomotion_repository\"\n  24: OUT_TABLES = NEW_ROOT / \"outputs/tables\"\n  25: OUT_REPORTS = NEW_ROOT / \"outputs/reports\"\n  26: OUT_LOGS = NEW_ROOT / \"outputs/logs\"\n  27: \n  28: CODING_MATRIX = NEW_ROOT / \"data/behavior_coding/asr_tip_state_coding_matrix_77.csv\"\n...\n 112:     out: dict[str, list[dict]] = defaultdict(list)\n 113:     if not MODEL_READY_LOCOMOTION.exists():\n 114:         return out\n 115:     for row in read_csv_rows(MODEL_READY_LOCOMOTION):\n 116:         taxon = standardize_taxon(row.get(\"taxon_standardized\", \"\"))\n 117:         if taxon:\n 118:             out[taxon].append(row)\n 119:     return out", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "A01": [{"path": "scripts/09u_run_bayestraits_77_locomotor_root_conditioned_20M.py", "language": "python", "snippet": "  34:     runner.SAMPLE = 2_000\n  35:     runner.MAX_WORKERS = 5\n  36:     runner.RUN_FOLDER = \"multichain_root_conditioned_v4_lettercoded_locomotor_20M_5chain_run2\"\n  37:     runner.OUTPUT_PREFIX = \"bayestraits_77_root_conditioned_v4_locomotor_20M_5chain_run2\"\n  38:     runner.FIGURE_TAG = \"77_root_conditioned_v4_locomotor_20M_5chain_run2\"\n  39:     runner.LOG_TAG = \"rootAQ_v4_letters_20M_5chain_run2\"\n  40:     runner.SCENARIOS = [s for s in runner.SCENARIOS if s.key in {\"locomotor_collapsed6\", \"locomotor_split7\"}]\n  41:     runner.BT09F.BURNIN = runner.BURNIN\n...\n  16: \n  17: \n  18: def import_runner():\n  19:     path = NEW_ROOT / \"scripts/09l_run_bayestraits_77_root_constrained_asr.py\"\n  20:     spec = importlib.util.spec_from_file_location(\"bt09l_locomotor_20m\", path)\n  21:     if spec is None or spec.loader is None:\n  22:         raise RuntimeError(f\"Could not import {path}\")\n  23:     module = importlib.util.module_from_spec(spec)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "A02": [{"path": "scripts/09s_construct_asr_v4_conditioned_regime_branches.py", "language": "python", "snippet": " 563:         f\"- Redevelopment root: `{NEW_ROOT}`\",\n 564:         \"- Software environment: Python standard library plus local parsing helpers; BayesTraits V4.1.3 posterior outputs are inputs; OUwie was not run.\",\n 565:         \"- Purpose: construct OUwie-ready 77-tip regime trees using BayesTraits V4.1.3 root-conditioned posterior evidence.\",\n 566:         \"- Files examined: V4 posterior means, V4 node state calls, V4 fixed-root validation table, 77-tip BayesTraits input trees/data/codebooks, 5-trait OU...\n 567:         \"- Assumptions: BayesTraits letter states are converted back to the numeric state codes documented in each scenario `state_codebook.csv`; Neanderthal...\n 568:         \"- Unresolved items: final OUwie fitting choices, whether threshold 0.70 should be the only conservative rule, and whether posterior-sampled regime m...\n 569:         \"- No OUwie or SURFACE models were fit.\",\n 570:         \"\",\n...\n  24: OUT_LOGS = NEW_ROOT / \"outputs/logs\"\n  25: BRANCH_ROOT = NEW_ROOT / \"data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_regime_branches\"\n  26: ASR_ROOT = NEW_ROOT / \"analysis/00_reproduction/bayestraits_table2_1_rerun/taxon_set_77_neanderthal_native\"\n  27: TRAITS_5 = NEW_ROOT / \"data/analysis_ready/model_branches/ouwie_77_harmonized/model_branch_ouwie77_traits_5trait.csv\"\n  28: ADD_MRCA = OUT_TABLES / \"bayestraits_asr_v5_addtag_addmrca_77.csv\"\n  29: POSTERIOR_MEANS = OUT_TABLES / \"bayestraits_77_root_conditioned_v4_lettercoded_node_posterior_means.csv\"\n  30: STATE_CALLS = OUT_TABLES / \"bayestraits_77_root_conditioned_v4_lettercoded_node_state_calls_diagnostic.csv\"\n  31: V4_VALIDATION = OUT_TABLES / \"bayestraits_v4_fixed_root_validation.csv\"", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "A03": [{"path": "scripts/09w_generate_asr_posterior_sampled_regime_trees.py", "language": "python", "snippet": "  25: OUT_TABLES = NEW_ROOT / \"outputs/tables\"\n  26: OUT_REPORTS = NEW_ROOT / \"outputs/reports\"\n  27: OUT_LOGS = NEW_ROOT / \"outputs/logs\"\n  28: BRANCH_ROOT = NEW_ROOT / \"data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_posterior_sampled_regime_branches\"\n  29: ASR_ROOT = NEW_ROOT / \"analysis/00_reproduction/bayestraits_table2_1_rerun/taxon_set_77_neanderthal_native\"\n  30: TRAITS_5 = NEW_ROOT / \"data/analysis_ready/model_branches/ouwie_77_harmonized/model_branch_ouwie77_traits_5trait.csv\"\n  31: ADD_MRCA = OUT_TABLES / \"bayestraits_asr_v5_addtag_addmrca_77.csv\"\n  32: \n...\n   1: #!/usr/bin/env python3\n   2: \"\"\"Generate approximate posterior-sampled OUwie regime trees from ASR posteriors.\n   3: \n   4: BayesTraits V4 logs for these runs contain sampled marginal posterior\n   5: probabilities for node states, not a discrete joint stochastic map of states\n   6: across all nodes. This script therefore samples each internal node from its", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "A04": [{"path": "scripts/08d_graft_neanderthal_asr_trees.R", "language": "r", "snippet": " 255:     regime = tree_specs$regime[i],\n 256:     legacy_tree = tree_specs$legacy_tree[i],\n 257:     output_tree = file.path(\"data/analysis_ready/model_branches/asr_77_harmonized\", tree_specs$output_tree[i]),\n 258:     copied_to_ouwie_branch = file.path(\"data/analysis_ready/model_branches/ouwie_77_harmonized\", tree_specs$output_tree[i]),\n 259:     homo_sapiens_state = tree_specs$human_state[i],\n 260:     neanderthal_tip_state = tree_specs$human_state[i],\n 261:     new_homo_neanderthal_internal_state = tree_specs$human_state[i],\n 262:     tip_token_count = length(tip_tokens),\n...\n 215: )\n 216: \n 217: write_csv_pair(regs77, \"model_branch_asr77_legacy_regime_tip_states.csv\", asr_dir)\n 218: write_csv_pair(forms$l1ou_5, \"model_branch_ouwie77_l1ou_form_5trait_legacyRegime.csv\", ouwie_dir)\n 219: write_csv_pair(forms$env_5, \"model_branch_ouwie77_env_form_5trait_legacyRegime.csv\", ouwie_dir)\n 220: write_csv_pair(forms$loc_5, \"model_branch_ouwie77_loc_form_5trait_legacyRegime.csv\", ouwie_dir)\n 221: write_csv_pair(forms$l1ou_legacy6, \"model_branch_ouwie77_l1ou_form_legacy6trait_legacyRegime.csv\", ouwie_dir)\n 222: write_csv_pair(forms$env_legacy6, \"model_branch_ouwie77_env_form_legacy6trait_legacyRegime.csv\", ouwie_dir)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "O02": [{"path": "scripts/13d_build_ouwie_size_corrected_shape_grid.R", "language": "r", "snippet": "   5: # Inputs:\n   6: #   data/analysis_ready/model_branches/phylo_size_corrected_shape_pc1_pc4/\n   7: # Outputs:\n   8: #   outputs/tables/ouwie_size_corrected_shape_grid_manifest.csv\n   9: #   outputs/reports/ouwie_size_corrected_shape_grid_manifest_report.md\n  10: # Heavy analysis: none.\n  11: # Package installs: prohibited.\n  12: \n...\n  21: \n  22: out_tables <- file.path(project_root, \"outputs\", \"tables\")\n  23: out_reports <- file.path(project_root, \"outputs\", \"reports\")\n  24: out_models <- file.path(project_root, \"outputs\", \"models\", \"ouwie_size_corrected_shape_grid\")\n  25: out_logs <- file.path(project_root, \"outputs\", \"logs\", \"ouwie_size_corrected_shape_grid\")\n  26: out_results <- file.path(project_root, \"outputs\", \"tables\", \"ouwie_size_corrected_shape_grid_job_results\")\n  27: for (path in c(out_tables, out_reports, out_models, out_logs, out_results)) {\n  28:   dir.create(path, recursive = TRUE, showWarnings = FALSE)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "O03": [{"path": "scripts/14b_build_ouwie_identifiability_dashboard.R", "language": "r", "snippet": "   5: # Inputs:\n   6: #   outputs/tables/ouwie_identifiability_model_grade.csv\n   7: #   outputs/tables/ouwie_identifiability_branch_winners.csv\n   8: #   outputs/tables/ouwie_theta_by_model_trait_regime.csv\n   9: #   outputs/tables/ouwie_half_life_diagnostics.csv\n  10: #   outputs/tables/ouwie_alpha_sigma_by_model_trait_regime.csv\n  11: #   outputs/tables/ouwie_regime_taxon_support_by_model.csv\n  12: # Outputs:\n...\n  14: #   outputs/tables/ouwie_identifiability_winner_summary.csv\n  15: #   outputs/tables/ouwie_theta_outside_summary.csv\n  16: #   outputs/tables/ouwie_half_life_summary.csv\n  17: #   outputs/tables/ouwie_primary_model_eligibility.csv\n  18: #   outputs/figures/ouwie_identifiability_*.png\n  19: # Heavy analysis: no; report generation and summary plots only.\n  20: # Package installs: prohibited.\n  21: ", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "S02": [{"path": "scripts/11d_run_surface_grid_job.R", "language": "r", "snippet": "   2: \n   3: # Purpose: run one SURFACE model for one prepared 77-tip trait set.\n   4: # Inputs: data/analysis_ready/surface_pc1_pc4_mean_log_csize/<trait_set>.\n   5: # Outputs: outputs/models/surface_grid, outputs/tables/surface_grid_job_results.\n   6: # Heavy analysis: yes, one job.\n   7: # Package installs: prohibited.\n   8: \n   9: args <- commandArgs(trailingOnly = TRUE)\n...\n  35: trait_file <- file.path(input_dir, \"surface_traits_pc1_pc4.csv\")\n  36: tree_file <- file.path(input_dir, \"tree_77_unlabeled.nex\")\n  37: \n  38: out_models <- file.path(project_root, \"outputs\", \"models\", \"surface_grid\")\n  39: out_tables <- file.path(project_root, \"outputs\", \"tables\", \"surface_grid_job_results\")\n  40: out_logs <- file.path(project_root, \"outputs\", \"logs\", \"surface_grid_jobs\")\n  41: dir.create(out_models, recursive = TRUE, showWarnings = FALSE)\n  42: dir.create(out_tables, recursive = TRUE, showWarnings = FALSE)", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}, {"path": "scripts/11e_run_surface_grid_controller.py", "language": "python", "snippet": "  11: \n  12: \n  13: PROJECT_ROOT = Path.cwd()\n  14: MANIFEST = PROJECT_ROOT / \"outputs\" / \"tables\" / \"surface_input_manifest.csv\"\n  15: LOG_DIR = PROJECT_ROOT / \"outputs\" / \"logs\" / \"surface_grid_controller\"\n  16: TABLE_DIR = PROJECT_ROOT / \"outputs\" / \"tables\"\n  17: TIMEOUT_SECONDS = 4 * 60 * 60\n  18: MAX_WORKERS = 3\n...\n   1: #!/usr/bin/env python3\n   2: \n   3: \"\"\"Run the matched SURFACE grid one trait set per R process.\"\"\"\n   4: \n   5: from __future__ import annotations\n   6: \n   7: import csv", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "D02": [{"path": "scripts/23b_summarize_primary_branch_asr_posterior_sensitivity.R", "language": "r", "snippet": " 403:   image_block(fig_node_delta, \"Relationship between ASR deviation from the max-posterior tree and OUM support. A flat relationship means support is not stron...\n 404:   image_block(fig_regime_counts, \"Internal-node regime-count variation across sampled ASR trees. This documents how much the posterior-sampled branch assignm...\n 405:   \"<h2>Limitations</h2>\",\n 406:   \"<div class='note'>These regime trees are sampled independently from marginal BayesTraits node posterior probabilities. They are a transparent sensitivity ...\n 407:   \"<h2>Output Files</h2>\",\n 408:   \"<table><tbody>\",\n 409:   paste0(\"<tr><th>Paired comparison</th><td>\", rel(paired_path), \"</td></tr>\"),\n 410:   paste0(\"<tr><th>Model results</th><td>\", rel(model_results_path), \"</td></tr>\"),\n...\n   3: # Purpose: summarize bounded OUwie sensitivity results across posterior-sampled\n   4: # ASR regime trees for the primary residual pPCA branch.\n   5: # Inputs:\n   6: #   - outputs/tables/primary_branch_asr_posterior_sensitivity_job_results/*.csv\n   7: #   - outputs/tables/primary_branch_asr_posterior_sensitivity_input_summary.csv\n   8: #   - outputs/tables/primary_branch_asr_posterior_sensitivity_regime_counts.csv\n   9: # Outputs:\n  10: #   - paired BMS/OUM result tables", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "D03": [{"path": "scripts/21d_run_primary_branch_targeted_model_adequacy.R", "language": "r", "snippet": "  10: # Outputs:\n  11: #   outputs/tables/primary_branch_targeted_adequacy_*.csv\n  12: #   outputs/figures/primary_branch_targeted_adequacy_*.png\n  13: #   outputs/reports/primary_branch_targeted_model_adequacy_dashboard.html\n  14: #   reports/13_primary_branch_targeted_model_adequacy.md\n  15: # Heavy analysis: yes, simulation-only; no model refitting.\n  16: # Package installs: prohibited.\n  17: \n...\n 386:   sensitivity_branch = c(\"baseline_primary\", \"pool_biped_to_qwr\", \"pool_biped_to_kwvc\"),\n 387:   sensitivity_type = c(\"baseline\", \"regime_pooling\", \"regime_pooling\"),\n 388:   model_rds = c(\n 389:     \"outputs/models/ouwie_size_corrected_shape_grid/phylo_size_corrected_residual_ppca/locomotor_collapsed6/max_posterior/OUM_allfree_TRUE.rds\",\n 390:     \"outputs/models/primary_branch_leverage_sensitivity/pool_biped_to_qwr/OUM_allfree_TRUE.rds\",\n 391:     \"outputs/models/primary_branch_leverage_sensitivity/pool_biped_to_kwvc/OUM_allfree_TRUE.rds\"\n 392:   ),\n 393:   model_setting = \"OUM_allfree_TRUE\",", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "P02": [{"path": "scripts/26_build_manuscript_figures_tables_text.R", "language": "r", "snippet": " 151: surface_summary <- read_csv_required(resolve_path(\"outputs\", \"tables\", \"biological_surface_summary.csv\"))\n 152: surface_annotation <- read_csv_required(resolve_path(\"outputs\", \"tables\", \"biological_surface_shift_annotation.csv\"))\n 153: surface_major <- read_csv_required(resolve_path(\"outputs\", \"tables\", \"biological_surface_major_shift_candidates.csv\"))\n 154: surface_agreement <- read_csv_required(resolve_path(\"outputs\", \"tables\", \"surface_ouwie_regime_agreement.csv\"))\n 155: surface_robust_ari <- read_csv_optional(resolve_path(\"outputs\", \"tables\", \"surface_robustness_pairwise_ari_summary.csv\"))\n 156: surface_robust_recurrence <- read_csv_optional(resolve_path(\"outputs\", \"tables\", \"surface_robustness_shift_recurrence.csv\"))\n 157: \n 158: traits$species <- ifelse(grepl(\"neander\", tolower(traits$species)), \"Homo_sapiens_neanderthalensis\", traits$species)\n...\n 745:   \"\",\n 746:   \"## Robustness and Adequacy\",\n 747:   \"\",\n 748:   \"Robustness analyses include bipedal-regime pooling, Homo and Neanderthal leverage checks, posterior-sampled ASR regime trees, targeted model-adequacy simu...\n 749:   \"\",\n 750:   \"## Citation Status\",\n 751:   \"\",\n 752:   \"Core methods citations currently verified in the local source audit include Rohlf_Slice_1990, Gunz_Mitteroecker_2013, Revell_2009, Adams_2014, Butler_King...", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "P03": [{"path": "scripts/09u_render_maintext_asr_tree_figures.py", "language": "python", "snippet": "  26: \n  27: NEW_ROOT = Path(__file__).resolve().parents[1]\n  28: OUT_TABLES = NEW_ROOT / \"outputs/tables\"\n  29: OUT_FIG = NEW_ROOT / \"outputs/figures/maintext_asr_tree_hypotheses\"\n  30: MANUSCRIPT_FIG = NEW_ROOT / \"manuscript/figures\"\n  31: ASR_ROOT = NEW_ROOT / \"analysis/00_reproduction/bayestraits_table2_1_rerun/taxon_set_77_neanderthal_native\"\n  32: BRANCH_ROOT = NEW_ROOT / \"data/analysis_ready/model_branches/ouwie_77_asr_v4_conditioned_regime_branches\"\n  33: ADD_MRCA = OUT_TABLES / \"bayestraits_asr_v5_addtag_addmrca_77.csv\"\n...\n   1: #!/usr/bin/env python3\n   2: \"\"\"Render publication-facing ASR regime-tree figures for the main manuscript.\n   3: \n   4: This script intentionally differs from the diagnostic ASR tree renderer:\n   5: \n   6: - it draws only the maximum-posterior regime trees used in the main text;", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "P04": [{"path": "scripts/18_render_manuscript.R", "language": "r", "snippet": "   4: # Inputs: manuscript/main_text/chapter2_manuscript.qmd,\n   5: #         manuscript/supplement/chapter2_supplement.qmd,\n   6: #         manuscript/_quarto.yml, figures, tables, references.\n   7: # Outputs: manuscript/exports/* and outputs/logs/render_session.txt.\n   8: # Heavy analysis: no.\n   9: # Package installs: prohibited.\n  10: \n  11: find_project_root <- function(start = getwd()) {\n...\n  89:   if (!identical(status, 0L)) break\n  90: }\n  91: \n  92: writeLines(all_output, render_log)\n  93: \n  94: if (!identical(status, 0L)) {\n  95:   stop(\"Quarto render failed. See \", render_log, call. = FALSE)\n  96: }", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}, {"path": "manuscript/main_text/chapter2_manuscript.qmd", "language": "r", "snippet": "  17: \n  18: # Abstract\n  19: \n  20: The primate cuboid forms the lateral midfoot and participates in both calcaneocuboid and cubometatarsal articulation, yet its comparative evolutionary signal...\n  21: \n  22: # Keywords\n  23: \n  24: cuboid; geometric morphometrics; primate locomotion; phylogenetic comparative methods; Ornstein-Uhlenbeck models; BayesTraits; SURFACE\n...\n  86: \n  87: Ancestral states for environment and locomotor hypotheses were reconstructed using BayesTraits reversible-jump Markov chain Monte Carlo [@Pagel_Meade_Barker_...\n  88: \n  89: Three a priori regime hypotheses were evaluated: binary environment, collapsed locomotor behavior, and split quadrupedal locomotor behavior (Figures 3-5; Sup...\n  90: \n  91: ## A Priori Comparative Models\n  92: \n  93: The primary evolutionary model comparison used multivariate OUwie-style models fit to the first four residual phylogenetic PC axes. Four model families were ...", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}], "P05": [{"path": "scripts/27_update_dashboard_system.py", "language": "python", "snippet": " 914:         \"- `outputs/reports/manuscript_figures_tables_dashboard.html`\",\n 915:         \"- `outputs/reports/dashboard_asr_behavior.html`\",\n 916:         \"- `outputs/reports/dashboard_shape_allometry.html`\",\n 917:         \"- `outputs/reports/dashboard_ouwie_primary_models.html`\",\n 918:         \"- `outputs/reports/dashboard_surface_rate_context.html`\",\n 919:         \"- `outputs/tables/dashboard_inventory.csv`\",\n 920:         \"- `outputs/tables/publication_recalibration_progress_matrix.csv`\",\n 921:         \"- `outputs/tables/publication_forward_workplan.csv`\",\n...\n 231:     \"dashboard_surface_rate_context.html\": DashboardRecord(\n 232:         \"dashboard_surface_rate_context.html\", \"SURFACE and rate context\", \"consolidated_current\",\n 233:         \"Consolidated current dashboard for SURFACE exploratory shifts plus rate/diffusion robustness.\",\n 234:         \"SURFACE and rate/diffusion models are context and robustness layers, not replacements for the primary OUwie comparison.\",\n 235:         \"Use when deciding supplement placement and Discussion caveats.\",\n 236:         \"scripts/27_update_dashboard_system.py\", \"primary_support\"\n 237:     ),\n 238:     \"CURRENT_ASR_V4_ROOT_CONDITIONED_DASHBOARD.html\": DashboardRecord(", "note": "Short static excerpt selected from likely input/output, model, or rendering lines; not executed by this viewer."}]}, "sourceFiles": {"nodes": "docs/cuboid_waitgpt_workflow_nodes.csv", "edges": "docs/cuboid_waitgpt_workflow_nodes_edges.csv", "dimensions": "docs/cuboid_waitgpt_workflow_dimensions.csv", "paper": "/Users/oshanethomas/Downloads/2408.01703v1.pdf"}};
+  </script>
+  <script type="text/babel">
+    const { useEffect, useMemo, useState } = React;
+    const DATA = window.WAITGPT_CUBOID_DATA;
+    const STAGE_ORDER = [
+      "legacy_staging", "morphometrics", "asr_behavior", "model_fitting",
+      "surface", "diagnostics", "publication", "unresolved"
+    ];
+    const NODE_W = 236;
+    const NODE_H = 110;
+    const X0 = 58;
+    const Y0 = 96;
+    const COL_W = 366;
+    const ROW_H = 176;
+    const MAX_ROWS = Math.max(...STAGE_ORDER.map(stage => DATA.nodes.filter(node => node.stage === stage).length));
+    const CANVAS_W = X0 + STAGE_ORDER.length * COL_W + 130;
+    const CANVAS_H = Y0 + MAX_ROWS * ROW_H + 190;
+
+    function primitiveKind(node) {
+      const kind = node.inferred_kind.toLowerCase();
+      if (node.stage === "unresolved" || kind.includes("missing") || kind.includes("unresolved")) return "unresolved";
+      if (kind.includes("checkpoint") || kind.includes("diagnostic")) return "checkpoint";
+      if (kind.includes("artifact") || kind.includes("archive") || kind.includes("source") || kind.includes("tree") || kind.includes("inputs") || kind.includes("tables")) return "table";
+      if (node.stage === "publication" || kind.includes("report") || kind.includes("synthesis") || kind.includes("rendering") || kind.includes("result")) return "result";
+      return "operation";
+    }
+
+    function primitiveLabel(kind) {
+      if (kind === "table") return "artifact";
+      if (kind === "operation") return "operation";
+      if (kind === "checkpoint") return "checkpoint";
+      if (kind === "unresolved") return "unresolved";
+      return "result";
+    }
+
+    function nodeTypeIcon(kind) {
+      if (kind === "table") return "table";
+      if (kind === "operation") return "op";
+      if (kind === "checkpoint") return "qc";
+      if (kind === "unresolved") return "gap";
+      return "result";
+    }
+
+    function layoutNodes(nodes) {
+      const counters = Object.fromEntries(STAGE_ORDER.map(stage => [stage, 0]));
+      let order = 0;
+      return nodes.map(node => {
+        const stageIndex = Math.max(0, STAGE_ORDER.indexOf(node.stage));
+        const row = counters[node.stage] || 0;
+        counters[node.stage] = row + 1;
+        const waitKind = primitiveKind(node);
+        return {
+          ...node,
+          waitKind,
+          order: order++,
+          x: X0 + stageIndex * COL_W,
+          y: Y0 + row * ROW_H
+        };
+      });
+    }
+
+    function edgeGeometry(source, target, index = 0) {
+      const sameColumn = Math.abs(source.x - target.x) < 12;
+      const lane = ((index % 5) - 2) * 6;
+      if (sameColumn) {
+        const sx = source.x + NODE_W + 3;
+        const sy = source.y + NODE_H / 2;
+        const tx = target.x + NODE_W + 3;
+        const ty = target.y + NODE_H / 2;
+        const jog = source.x + NODE_W + 42 + lane;
+        const path = `M ${sx} ${sy} C ${jog} ${sy} ${jog} ${ty} ${tx} ${ty}`;
+        return { path, labelX: jog + 3, labelY: (sy + ty) / 2 };
+      }
+      if (target.x > source.x) {
+        const sx = source.x + NODE_W + 3;
+        const sy = source.y + NODE_H / 2;
+        const tx = target.x - 3;
+        const ty = target.y + NODE_H / 2;
+        const midX = (sx + tx) / 2 + lane;
+        const path = `M ${sx} ${sy} C ${midX} ${sy} ${midX} ${ty} ${tx} ${ty}`;
+        return { path, labelX: midX + 3, labelY: (sy + ty) / 2 - 6 };
+      }
+      const sx = source.x - 3;
+      const sy = source.y + NODE_H / 2;
+      const tx = target.x + NODE_W + 3;
+      const ty = target.y + NODE_H / 2;
+      const midX = (sx + tx) / 2 - 46 + lane;
+      const path = `M ${sx} ${sy} C ${midX} ${sy} ${midX} ${ty} ${tx} ${ty}`;
+      return { path, labelX: midX + 3, labelY: (sy + ty) / 2 - 6 };
+    }
+
+    function confidenceClass(value) {
+      return `confidence ${value || "medium"}`;
+    }
+
+    function matchesFilters(node, search, stageFilter, confidenceFilter) {
+      const haystack = [
+        node.node_id, node.label, node.inferred_kind, node.stage,
+        node.file_or_artifact_path, node.description, node.evidence, node.notes
+      ].join(" ").toLowerCase();
+      const searchOk = !search.trim() || haystack.includes(search.trim().toLowerCase());
+      const stageOk = stageFilter === "all" || node.stage === stageFilter;
+      const confidenceOk = confidenceFilter === "all" || node.confidence === confidenceFilter;
+      return searchOk && stageOk && confidenceOk;
+    }
+
+    function truncate(text, max = 72) {
+      if (!text) return "";
+      return text.length > max ? `${text.slice(0, max - 1)}...` : text;
+    }
+
+    function splitPaths(text) {
+      return (text || "").split(";").map(item => item.trim()).filter(Boolean);
+    }
+
+    function dimensionFacts(row) {
+      const fields = [
+        ["rows", "n_rows"],
+        ["cols", "n_cols"],
+        ["specimens", "n_specimens"],
+        ["taxa", "n_taxa"],
+        ["landmarks", "n_landmarks"],
+        ["coords", "n_coords"],
+        ["axes", "n_axes"],
+        ["tips", "n_tips"],
+        ["states", "n_states"],
+        ["trees", "n_trees"],
+        ["jobs", "n_jobs"],
+        ["models", "n_models"],
+        ["sims", "n_simulations"],
+        ["files", "n_files"],
+      ];
+      return fields
+        .filter(([, key]) => row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== "")
+        .map(([label, key]) => `${row[key]} ${label}`);
+    }
+
+    function compactDimensionLabel(row) {
+      if (row.dimension_label) return row.dimension_label;
+      return dimensionFacts(row).join("; ") || row.artifact_role || row.dimension_kind;
+    }
+
+    function MatrixGlyph({ path, delay, active }) {
+      return (
+        <g className={`glyph ${active ? "active" : ""}`}>
+          <animateMotion dur="6.5s" begin={`${delay}s`} repeatCount="indefinite" path={path} />
+          <rect x="-12" y="-10" width="24" height="20" rx="4" />
+          {Array.from({ length: 9 }).map((_, i) => (
+            <rect className="cell" key={i} x={-8 + (i % 3) * 6} y={-6 + Math.floor(i / 3) * 5} width="4" height="3" rx="1" />
+          ))}
+        </g>
+      );
+    }
+
+    function NodeBlock({ node, selected, dim, hidden, onSelect, dimensions, showDimensions, relation }) {
+      const kind = node.waitKind;
+      return (
+        <button
+          className={`nodeBlock ${kind} ${selected ? "selected" : ""} ${relation || ""} ${dim ? "dim" : ""} ${hidden ? "hidden" : ""}`}
+          style={{ left: node.x, top: node.y }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(node.node_id);
+          }}
+          title={`${node.node_id}: ${node.label}`}
+        >
+          <span className="port in" aria-hidden="true"></span>
+          <span className="port out" aria-hidden="true"></span>
+          <div className="nodeMeta">
+            <span>{node.node_id} | {nodeTypeIcon(kind)}</span>
+            <span className={confidenceClass(node.confidence)}>{node.confidence}</span>
+          </div>
+          <div className="nodeTitle">{node.label}</div>
+          <div className="nodeParam"><b>type</b> {primitiveLabel(kind)}</div>
+          <div className="nodeParam"><b>stage</b> {DATA.stageLabels[node.stage] || node.stage}</div>
+          {kind === "table" && <div className="miniMatrix">{Array.from({ length: 15 }).map((_, i) => <span key={i}></span>)}</div>}
+          {(kind === "result" || kind === "checkpoint") && <div className="thumb">{[10, 16, 8, 20, 13].map((h, i) => <span key={i} style={{ height: h }}></span>)}</div>}
+          {showDimensions && dimensions.length > 0 && (
+            <div className="dimChips">
+              {dimensions.slice(0, 3).map((row, index) => (
+                <span className="dimChip" key={`${node.node_id}-dim-${index}`}>{truncate(compactDimensionLabel(row), 34)}</span>
+              ))}
+            </div>
+          )}
+        </button>
+      );
+    }
+
+    function DetailPanel({ node, edgesIn, edgesOut, allNodesById, selectedEdge, setSelectedId, dimensions, dimensionsByNode }) {
+      const [prompt, setPrompt] = useState("");
+      useEffect(() => {
+        if (node) setPrompt(`What evidence supports ${node.node_id}: ${node.label}?`);
+      }, [node?.node_id]);
+      if (!node) {
+        return <div className="detailBody">Select a node or edge.</div>;
+      }
+      const runtime = DATA.runtimeNotes[node.node_id] || ["No explicit runtime/QC summary was encoded for this node.", "Use the evidence path to inspect the underlying report or script."];
+      const edge = selectedEdge;
+      const snippets = DATA.codeSnippets[node.node_id] || [];
+      const edgeSourceDims = edge ? (dimensionsByNode[edge.source_id] || []) : [];
+      const edgeTargetDims = edge ? (dimensionsByNode[edge.target_id] || []) : [];
+      return (
+        <div className="detailBody">
+          <h2>{node.label}</h2>
+          <div className="pillList">
+            <span className="pill">{node.node_id}</span>
+            <span className="pill">{primitiveLabel(node.waitKind)}</span>
+            <span className="pill">{node.confidence}</span>
+          </div>
+          <p>{node.description}</p>
+          <div className="keyValue"><strong>Stage</strong><span>{DATA.stageLabels[node.stage] || node.stage}</span></div>
+          <div className="keyValue"><strong>Kind</strong><span>{node.inferred_kind}</span></div>
+          <div className="keyValue"><strong>Artifacts</strong><span>{node.file_or_artifact_path}</span></div>
+          <div className="keyValue"><strong>Evidence</strong><span>{node.evidence}</span></div>
+          <div className="keyValue"><strong>Notes</strong><span>{node.notes}</span></div>
+
+          <h3>Intermediate State / QC</h3>
+          <div className="dataPanel">
+            {runtime.map((item, index) => <p key={index}>{item}</p>)}
+          </div>
+
+          <h3>Data Dimensions</h3>
+          {dimensions.length ? (
+            <div className="dimensionList">
+              {dimensions.map((row, index) => (
+                <div className="dimensionCard" key={`${node.node_id}-dimension-${index}`}>
+                  <div className="dimensionCardTitle">
+                    <span>{row.dimension_label || row.artifact_role || "dimension record"}</span>
+                    <span className={confidenceClass(row.confidence)}>{row.confidence}</span>
+                  </div>
+                  <div className="dimensionFacts">
+                    {dimensionFacts(row).map(fact => <span className="dimChip" key={fact}>{fact}</span>)}
+                  </div>
+                  <p><b>Role:</b> {row.artifact_role || "not specified"}</p>
+                  <p><b>Artifact:</b> {row.artifact_path || "not specified"}</p>
+                  <p><b>Evidence:</b> {row.evidence_file || "not specified"}</p>
+                  <p className="note">{row.dimension_kind}. {row.notes}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="contextBox">
+              <b>No dimension record yet.</b>
+              <p>This node has not been assigned a Tier 1 documented dimension or Tier 2 lightweight file/CSV dimension.</p>
+            </div>
+          )}
+
+          <h3>Incoming</h3>
+          <div className="pillList">
+            {edgesIn.length ? edgesIn.map(e => (
+              <button className="pill" key={`${e.source_id}-${e.target_id}-${e.relationship_label}`} onClick={() => setSelectedId(e.source_id)}>
+                {e.source_id} -> {e.relationship_label}
+              </button>
+            )) : <span className="note">No upstream edge in this graph.</span>}
+          </div>
+
+          <h3>Outgoing</h3>
+          <div className="pillList">
+            {edgesOut.length ? edgesOut.map(e => (
+              <button className="pill" key={`${e.source_id}-${e.target_id}-${e.relationship_label}`} onClick={() => setSelectedId(e.target_id)}>
+                {e.relationship_label} -> {e.target_id}
+              </button>
+            )) : <span className="note">No downstream edge in this graph.</span>}
+          </div>
+
+          {edge && (
+            <>
+              <h3>Selected Edge</h3>
+              <div className="contextBox">
+                <b>{edge.source_id} -> {edge.target_id}</b>
+                <p>{edge.relationship_label}</p>
+                <p><b>Evidence:</b> {edge.evidence_file}</p>
+                <p><b>Reason:</b> {edge.evidence_snippet_or_reason}</p>
+                <p><b>Source dimensions:</b></p>
+                <div className="dimensionFacts">
+                  {edgeSourceDims.length ? edgeSourceDims.slice(0, 3).map((row, index) => <span className="dimChip" key={`source-dim-${index}`}>{truncate(compactDimensionLabel(row), 42)}</span>) : <span className="note">No source dimension record.</span>}
+                </div>
+                <p><b>Target dimensions:</b></p>
+                <div className="dimensionFacts">
+                  {edgeTargetDims.length ? edgeTargetDims.slice(0, 3).map((row, index) => <span className="dimChip" key={`target-dim-${index}`}>{truncate(compactDimensionLabel(row), 42)}</span>) : <span className="note">No target dimension record.</span>}
+                </div>
+              </div>
+            </>
+          )}
+
+          <h3>Evidence / Code Panel</h3>
+          <div className="codePanel">
+{`node_id: ${node.node_id}
+label: ${node.label}
+primitive: ${primitiveLabel(node.waitKind)}
+implementation_or_artifact:
+${splitPaths(node.file_or_artifact_path).map(path => `  - ${path}`).join("\n") || "  - none recorded"}
+evidence:
+${splitPaths(node.evidence).map(path => `  - ${path}`).join("\n") || "  - none recorded"}
+confidence: ${node.confidence}
+notes: ${node.notes}`}
+          </div>
+
+          <h3>Implementation Snippets</h3>
+          {snippets.length ? snippets.map(snippet => (
+            <div className="snippetCard" key={snippet.path}>
+              <div className="snippetHeader">
+                <span>{snippet.path}</span>
+                <span>{snippet.language}</span>
+              </div>
+              <pre>{snippet.snippet}</pre>
+            </div>
+          )) : (
+            <div className="contextBox">
+              <b>No direct script snippet embedded.</b>
+              <p>This node is represented by an artifact, report, wildcard output path, or unresolved source rather than a single executable script in the node table.</p>
+            </div>
+          )}
+          <p className="note">Snippets are static excerpts selected from likely IO/model/rendering lines. They are for inspection only and were not executed by this viewer.</p>
+
+          <h3>Interrogate This Node</h3>
+          <div className="field">
+            <textarea value={prompt} onChange={event => setPrompt(event.target.value)} />
+          </div>
+          <div className="contextBox">
+            <b>Context package for a follow-up prompt</b>
+            <p>{prompt}</p>
+            <p>Use node {node.node_id}, its evidence files, and its {edgesIn.length} upstream / {edgesOut.length} downstream dependencies. This local view does not rerun analyses or call an LLM.</p>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const positionedNodes = useMemo(() => layoutNodes(DATA.nodes), []);
+      const nodeById = useMemo(() => Object.fromEntries(positionedNodes.map(node => [node.node_id, node])), [positionedNodes]);
+      const [selectedId, setSelectedId] = useState(null);
+      const [selectedEdgeKey, setSelectedEdgeKey] = useState("");
+      const [search, setSearch] = useState("");
+      const [stageFilter, setStageFilter] = useState("all");
+      const [confidenceFilter, setConfidenceFilter] = useState("all");
+      const [showAll, setShowAll] = useState(true);
+      const [step, setStep] = useState(positionedNodes.length - 1);
+      const [playing, setPlaying] = useState(false);
+      const [glyphs, setGlyphs] = useState(true);
+      const [showDimensions, setShowDimensions] = useState(true);
+
+      useEffect(() => {
+        if (!playing || showAll) return;
+        const id = window.setInterval(() => {
+          setStep(prev => prev >= positionedNodes.length - 1 ? 0 : prev + 1);
+        }, 850);
+        return () => window.clearInterval(id);
+      }, [playing, showAll, positionedNodes.length]);
+
+      const selectedNode = selectedId ? nodeById[selectedId] : null;
+      const selectedEdge = DATA.edges.find(edge => `${edge.source_id}->${edge.target_id}:${edge.relationship_label}` === selectedEdgeKey);
+      const dimensionsByNode = useMemo(() => {
+        return DATA.dimensions.reduce((acc, row) => {
+          if (!acc[row.node_id]) acc[row.node_id] = [];
+          acc[row.node_id].push(row);
+          return acc;
+        }, {});
+      }, []);
+
+      const activeNodeIds = useMemo(() => {
+        return new Set(positionedNodes
+          .filter(node => matchesFilters(node, search, stageFilter, confidenceFilter))
+          .filter(node => showAll || node.order <= step)
+          .map(node => node.node_id));
+      }, [positionedNodes, search, stageFilter, confidenceFilter, showAll, step]);
+
+      const edgesIn = selectedNode ? DATA.edges.filter(edge => edge.target_id === selectedNode.node_id) : [];
+      const edgesOut = selectedNode ? DATA.edges.filter(edge => edge.source_id === selectedNode.node_id) : [];
+      const neighborRoles = useMemo(() => {
+        if (!selectedNode) return {};
+        const roles = {};
+        edgesIn.forEach(edge => {
+          roles[edge.source_id] = roles[edge.source_id] && roles[edge.source_id] !== "inputNeighbor" ? "bridgeNeighbor" : "inputNeighbor";
+        });
+        edgesOut.forEach(edge => {
+          roles[edge.target_id] = roles[edge.target_id] && roles[edge.target_id] !== "outputNeighbor" ? "bridgeNeighbor" : "outputNeighbor";
+        });
+        return roles;
+      }, [selectedNode, edgesIn, edgesOut]);
+
+      function selectNode(id) {
+        setSelectedId(id);
+        setSelectedEdgeKey("");
+      }
+
+      function selectEdge(edge) {
+        setSelectedEdgeKey(`${edge.source_id}->${edge.target_id}:${edge.relationship_label}`);
+        setSelectedId(edge.target_id);
+      }
+
+      function clearSelection() {
+        setSelectedId(null);
+        setSelectedEdgeKey("");
+      }
+
+      const visibleEdgeData = DATA.edges
+        .map((edge, index) => ({ edge, source: nodeById[edge.source_id], target: nodeById[edge.target_id], index }))
+        .filter(item => item.source && item.target)
+        .filter(item => activeNodeIds.has(item.source.node_id) && activeNodeIds.has(item.target.node_id));
+
+      return (
+        <div className="app">
+          <header className="topbar">
+            <div className="titleBlock">
+              <h1>Cuboid Workflow Explorer, WaitGPT-Style</h1>
+              <p>Static React artifact generated from the forensic node/edge tables. It uses WaitGPT-inspired primitives without rerunning analyses.</p>
+            </div>
+            <div className="topControls">
+              <button className="controlButton primary" onClick={() => setShowAll(value => !value)}>{showAll ? "Replay mode" : "Show all"}</button>
+              <button className="controlButton" onClick={() => setPlaying(value => !value)} disabled={showAll}>{playing ? "Pause" : "Play"}</button>
+              <button className="controlButton" onClick={() => setGlyphs(value => !value)}>{glyphs ? "Hide glyphs" : "Show glyphs"}</button>
+              <button className="controlButton" onClick={() => setShowDimensions(value => !value)}>{showDimensions ? "Hide dimensions" : "Show dimensions"}</button>
+            </div>
+          </header>
+          <main className={`shell ${selectedNode ? "" : "detailCollapsed"}`}>
+            <aside className="rail">
+              <div className="railTitle">Conversation Scaffold</div>
+              <div className="railBody">
+                <div className="message user">
+                  <b>User instruction</b>
+                  <p>Reconstruct the cuboid full-form analysis workflow from project records and make the dependency process inspectable.</p>
+                </div>
+                <div className="message agent">
+                  <b>Visual abstraction</b>
+                  <p>Each block is an inferred artifact, operation, checkpoint, result, or unresolved source. Edges encode dependency evidence and confidence.</p>
+                </div>
+
+                <div className="sectionLabel">Search and filters</div>
+                <label className="field">Search
+                  <input value={search} onChange={event => setSearch(event.target.value)} placeholder="node id, evidence, script, stage" />
+                </label>
+                <label className="field">Confidence
+                  <select value={confidenceFilter} onChange={event => setConfidenceFilter(event.target.value)}>
+                    <option value="all">all</option>
+                    <option value="high">high</option>
+                    <option value="medium">medium</option>
+                    <option value="low">low</option>
+                  </select>
+                </label>
+                <div className="sectionLabel">Stage</div>
+                <div className="stageChips">
+                  <button className={`chipButton ${stageFilter === "all" ? "active" : ""}`} onClick={() => setStageFilter("all")}>all</button>
+                  {STAGE_ORDER.map(stage => (
+                    <button key={stage} className={`chipButton ${stageFilter === stage ? "active" : ""}`} onClick={() => setStageFilter(stage)}>
+                      {DATA.stageLabels[stage]}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="sectionLabel">Generation replay</div>
+                <div className="progressBox">
+                  <input type="range" min="0" max={positionedNodes.length - 1} value={showAll ? positionedNodes.length - 1 : step} onChange={event => { setShowAll(false); setStep(Number(event.target.value)); }} />
+                  <p className="note">Replay approximates the project-forensic discovery order, not the historical execution order.</p>
+                </div>
+
+                <div className="sectionLabel">Primitive vocabulary</div>
+                <div className="message">
+                  <p><b>artifact</b>: data/table-like source or intermediate.</p>
+                  <p><b>operation</b>: analysis step inferred from scripts/reports.</p>
+                  <p><b>result</b>: report, figure, manuscript, or model-output synthesis.</p>
+                  <p><b>checkpoint</b>: QC or diagnostic review point.</p>
+                </div>
+              </div>
+            </aside>
+
+            <section className="diagramWrap">
+              <div className="diagramHeader">
+                <div>
+                  <b>Data-operation chain view</b>
+                  <div className="note">Click nodes or edges. Animated matrix glyphs mark data/provenance flowing through active dependencies.</div>
+                </div>
+                <div className="legend">
+                  <span className="legendItem"><span className="swatch" style={{ background: "var(--artifact)" }}></span>artifact</span>
+                  <span className="legendItem"><span className="swatch" style={{ background: "var(--operation)" }}></span>operation</span>
+                  <span className="legendItem"><span className="swatch" style={{ background: "var(--result)" }}></span>result</span>
+                  <span className="legendItem"><span className="swatch" style={{ background: "var(--checkpoint)" }}></span>checkpoint</span>
+                  <span className="legendItem"><span className="swatch" style={{ background: "var(--unresolved)" }}></span>unresolved</span>
+                </div>
+              </div>
+              <div className="canvasScroller">
+                <div className="canvas" style={{ width: CANVAS_W, height: CANVAS_H }} onClick={clearSelection}>
+                  {STAGE_ORDER.map((stage, index) => (
+                    <React.Fragment key={stage}>
+                      <div className="stageTitle" style={{ left: X0 - 28 + index * COL_W }}>{DATA.stageLabels[stage]}</div>
+                      <div className="stageBand" style={{ left: X0 - 28 + index * COL_W, height: CANVAS_H - 124 }}></div>
+                    </React.Fragment>
+                  ))}
+                  <svg className="edgeLayer" width={CANVAS_W} height={CANVAS_H} viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}>
+                    <defs>
+                      <marker id="arrowHead" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+                        <path d="M 0 0 L 8 4 L 0 8 z" fill="#8f877b" />
+                      </marker>
+                      <marker id="arrowIncoming" markerWidth="11" markerHeight="9" refX="9" refY="4.5" orient="auto">
+                        <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1f86c7" />
+                      </marker>
+                      <marker id="arrowOutgoing" markerWidth="11" markerHeight="9" refX="9" refY="4.5" orient="auto">
+                        <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#d47218" />
+                      </marker>
+                      <marker id="arrowSelected" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#6845d8" />
+                      </marker>
+                    </defs>
+                    {visibleEdgeData.map(({ edge, source, target, index }) => {
+                      const geometry = edgeGeometry(source, target, index);
+                      const path = geometry.path;
+                      const key = `${edge.source_id}->${edge.target_id}:${edge.relationship_label}`;
+                      const selected = selectedEdgeKey === key;
+                      const relation = selectedNode
+                        ? edge.target_id === selectedNode.node_id
+                          ? "incoming"
+                          : edge.source_id === selectedNode.node_id
+                            ? "outgoing"
+                            : ""
+                        : "";
+                      const connected = relation === "incoming" || relation === "outgoing";
+                      const muted = selectedNode && !connected && !selected;
+                      const markerId = selected ? "arrowSelected" : relation === "incoming" ? "arrowIncoming" : relation === "outgoing" ? "arrowOutgoing" : "arrowHead";
+                      return (
+                        <g key={key}>
+                          <path className={`edgePath ${edge.confidence} ${relation} ${muted ? "muted" : ""} ${selected ? "selected" : ""}`} d={path} markerEnd={`url(#${markerId})`} />
+                          <path
+                            className="edgeHit"
+                            d={path}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              selectEdge(edge);
+                            }}
+                          />
+                          <text className={`edgeLabel ${relation} ${connected ? "connected" : ""} ${selected ? "selected" : ""}`} x={geometry.labelX} y={geometry.labelY}>{truncate(edge.relationship_label, 34)}</text>
+                          {glyphs && (connected || selected || index % 2 === 0) && <MatrixGlyph path={path} delay={(index % 6) * 0.25} active={connected || selected} />}
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  {positionedNodes.map(node => {
+                    const filterMatch = matchesFilters(node, search, stageFilter, confidenceFilter);
+                    const active = showAll || node.order <= step;
+                    return (
+                      <NodeBlock
+                        key={node.node_id}
+                        node={node}
+                        selected={selectedNode && selectedNode.node_id === node.node_id}
+                        hidden={!filterMatch}
+                        dim={!active}
+                        onSelect={selectNode}
+                        dimensions={dimensionsByNode[node.node_id] || []}
+                        showDimensions={showDimensions}
+                        relation={selectedNode && node.node_id !== selectedNode.node_id ? neighborRoles[node.node_id] : ""}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            <aside className={`detail ${selectedNode ? "" : "collapsed"}`}>
+              <div className="detailTitle">{selectedNode ? "Node Details / Steering Context" : "Details"}</div>
+              <DetailPanel
+                node={selectedNode}
+                edgesIn={edgesIn}
+                edgesOut={edgesOut}
+                allNodesById={nodeById}
+                selectedEdge={selectedEdge}
+                setSelectedId={selectNode}
+                dimensions={selectedNode ? (dimensionsByNode[selectedNode.node_id] || []) : []}
+                dimensionsByNode={dimensionsByNode}
+              />
+            </aside>
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
